@@ -109,14 +109,6 @@
             </span>
           </div>
 
-          <!-- 중고차 계약서 업로드 UI -->
-          <div class="mb-4">
-            <label class="block text-xs font-semibold text-slate-500 mb-1.5">중고차 계약서 / 등록증 업로드 (선택)</label>
-            <input type="file" id="usedCarFile" accept="image/*,.pdf" onchange="handleFileUpload(event, 'used')"
-              class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50" />
-            <p id="usedFileName" class="text-xs text-amber-700 font-medium mt-1 hidden"></p>
-          </div>
-
           <div class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">중고차 매각 예정가 (원)</label>
@@ -212,7 +204,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">취등록세·부대비용 (+)</label>
-              <input type="text" id="newCarTax" value="3,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+              <input type="text" id="newCarTax" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
                 class="w-full px-3 py-2.5 text-right font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
             <div>
@@ -611,12 +603,12 @@
         const label = document.getElementById('usedFileName');
         label.textContent = `첨부됨: ${file.name}`;
         label.classList.remove('hidden');
+    // 계약서 파일 업로드 핸들러 (신규차 전용)
+    function handleFileUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-        if (document.getElementById('noUsedCarCheckbox').checked) {
-          setCalcMode(false);
-        }
-        showToast(`중고차 문서 "${file.name}"가 첨부되었습니다.`);
-      } else {
+      if (type === 'new') {
         const label = document.getElementById('newFileName');
         label.textContent = `첨부됨: ${file.name}`;
         label.classList.remove('hidden');
@@ -634,7 +626,7 @@
       document.getElementById('discountRateInput').value = '30';
       document.getElementById('employeeDiscountAmount').value = '15,903,000';
       document.getElementById('otherDiscount').value = '0';
-      document.getElementById('newCarTax').value = '3,000,000';
+      document.getElementById('newCarTax').value = '0';
       document.getElementById('newCarLoan').value = '0';
 
       document.getElementById('effectiveTaxRateInput').value = '42.5';
