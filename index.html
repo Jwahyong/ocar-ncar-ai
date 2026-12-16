@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>중고차 · 신규차 정산 및 필요 현금 계산기</title>
-  <!-- Tailwind CSS 로드 -->
+  <title>중고차 · 신규차 정산 및 임직원 할인 세금 계산기</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter 및 Pretendard 폰트 -->
+  <!-- Pretendard & Inter 폰트 -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
@@ -33,28 +33,33 @@
   </style>
 </head>
 <body class="min-h-screen bg-slate-100 text-slate-800 py-6 px-4 sm:px-6">
-  <div class="max-w-4xl mx-auto space-y-6">
+  <div class="max-w-5xl mx-auto space-y-6">
 
-    <!-- 알림 메시지 박스 (alert() 대체용) -->
-    <div id="toastMessage" class="hidden fixed top-4 right-4 z-50 max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 transition-all">
-      <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+    <!-- 알림 메시지 박스 (alert 대체용) -->
+    <div id="toastMessage" class="hidden fixed top-4 right-4 z-50 max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 transition-all">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
       <span id="toastText">알림 메시지</span>
     </div>
 
     <!-- 상단 헤더 & 모드 전환 컨트롤 -->
     <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
-            중고차 · 신규차 정산 및 필요 현금 계산기
-          </h1>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              중고차 · 신규차 정산 및 임직원 할인 세금 계산기
+            </h1>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200">
+              임직원 할인 과세 통합판
+            </span>
+          </div>
           <p class="text-sm text-slate-500 mt-1">
-            계약서 업로드 또는 금액 입력으로 최종 필요 현금을 실시간 산출합니다.
+            중고차 매각 정산과 신규차 임직원 할인·비과세 한도 초과 세금(소득세·건보료)을 한 번에 계산합니다.
           </p>
         </div>
 
-        <!-- 상단 '중고차 - 신규차' / '신규차만' 전환 버튼 -->
-        <div class="inline-flex items-center bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start sm:self-auto shrink-0">
+        <!-- 상단 '중고차 - 신규차' / '신규차만' 전환 토글 버튼 -->
+        <div class="inline-flex items-center bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start lg:self-auto shrink-0">
           <button type="button" id="btnModeBoth" onclick="setCalcMode(false)"
             class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition">
             중고차 - 신규차
@@ -66,31 +71,38 @@
         </div>
       </div>
 
-      <!-- 중고차 항목 제외 체크박스 -->
+      <!-- 중고차 항목 제외 명시적 체크박스 & 유틸리티 -->
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none p-1 rounded-lg hover:bg-slate-50 transition">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none p-1.5 rounded-xl hover:bg-slate-50 transition">
           <input type="checkbox" id="noUsedCarCheckbox" onchange="toggleNoUsedCar(this.checked)"
             class="w-5 h-5 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
           <span class="text-sm font-bold text-slate-800">
-            중고차 항목 제외 (중고차 계산 안 함 · 신규차 공제만 적용)
+            중고차 항목 제외 (중고차 계산 안 함 · 신규차 구매 및 공제만 계산)
           </span>
         </label>
-        <span id="modeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
-          중고차 + 신규차 정산 모드
-        </span>
+
+        <div class="flex items-center gap-2">
+          <span id="modeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+            중고차 + 신규차 정산 모드
+          </span>
+          <button type="button" onclick="resetAll()"
+            class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+            초기화
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- 입력 영역 2열 그리드 -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- 메인 입력 그리드 (좌측: 중고차 / 우측: 신규차 + 임직원 할인 세금) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-      <!-- 1. 기존 중고차 입력 카드 -->
-      <section id="usedCarSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 active-card flex flex-col justify-between">
+      <!-- 1. 기존 중고차 (처분 정산) - 5컬럼 -->
+      <section id="usedCarSection" class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 active-card flex flex-col justify-between">
         <div>
           <div class="flex items-center justify-between mb-4">
             <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-              기존 중고차 (처분)
+              기존 중고차 (처분 정산)
             </h2>
             <span id="usedStatusTag" class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
               매각 정산 포함
@@ -105,7 +117,7 @@
             <p id="usedFileName" class="text-xs text-amber-700 font-medium mt-1 hidden"></p>
           </div>
 
-          <div class="space-y-3.5">
+          <div class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">중고차 매각 예정가 (원)</label>
               <input type="text" id="usedCarPrice" value="31,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
@@ -113,116 +125,230 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">기존 차량 잔여 할부/리스 상환금 (-)</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">잔여 할부/리스 상환금 (-)</label>
               <input type="text" id="usedCarDebt" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
                 class="w-full px-3.5 py-2.5 text-right font-semibold text-red-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">매도비 / 이전 수수료 등 차감 (-)</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">매도비 / 이전 수수료 차감 (-)</label>
               <input type="text" id="usedCarFee" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
                 class="w-full px-3.5 py-2.5 text-right font-semibold text-red-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
             </div>
           </div>
         </div>
 
-        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">중고차 순수 정산 금액</span>
-          <span id="usedCarNetDisplay" class="text-base font-extrabold text-amber-600">31,000,000 원</span>
+        <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">중고차 순수 확보 금액</span>
+          <span id="usedCarNetDisplay" class="text-lg font-extrabold text-amber-600">31,000,000 원</span>
         </div>
       </section>
 
-      <!-- 2. 신규차 입력 카드 -->
-      <section id="newCarSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+      <!-- 2. 신규차 구매 및 임직원 할인 · 세금 계산 - 7컬럼 -->
+      <section id="newCarSection" class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            신규차 구매 및 임직원 할인 · 세금 계산
+          </h2>
+          <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+            신차 + 과세 정산
+          </span>
+        </div>
+
+        <!-- 신규차 계약서 업로드 UI -->
         <div>
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-              신규차 (구매 및 공제)
-            </h2>
-            <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
-              신차 정산
-            </span>
+          <label class="block text-xs font-semibold text-slate-500 mb-1.5">신규차 견적서 / 계약서 업로드 (선택)</label>
+          <input type="file" id="newCarFile" accept="image/*,.pdf" onchange="handleFileUpload(event, 'new')"
+            class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50" />
+          <p id="newFileName" class="text-xs text-blue-700 font-medium mt-1 hidden"></p>
+        </div>
+
+        <!-- 차량 가격 및 임직원 할인 입력 -->
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 정상 차량가액 (옵션 포함, 원)</label>
+            <input type="text" id="newCarPrice" value="53,010,000" inputmode="numeric" oninput="onNewPriceChange(this)"
+              class="w-full px-3.5 py-2.5 text-right font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
 
-          <!-- 신규차 계약서 업로드 UI -->
-          <div class="mb-4">
-            <label class="block text-xs font-semibold text-slate-500 mb-1.5">신규차 견적서 / 계약서 업로드 (선택)</label>
-            <input type="file" id="newCarFile" accept="image/*,.pdf" onchange="handleFileUpload(event, 'new')"
-              class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50" />
-            <p id="newFileName" class="text-xs text-blue-700 font-medium mt-1 hidden"></p>
+          <!-- 임직원 할인율(%) 프리셋 + 직접 입력 + 할인 금액(원) -->
+          <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold text-blue-900">임직원 할인율 (%) 선택 또는 입력</label>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" onclick="setDiscountRate(0)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition">0%</button>
+                <button type="button" onclick="setDiscountRate(10)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition">10%</button>
+                <button type="button" onclick="setDiscountRate(15)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition">15%</button>
+                <button type="button" onclick="setDiscountRate(20)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition">20%</button>
+                <button type="button" onclick="setDiscountRate(25)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition">25%</button>
+                <button type="button" onclick="setDiscountRate(30)" class="rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-600 border border-blue-600 text-white shadow-sm transition">30%</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">할인율 (%)</label>
+                <div class="relative">
+                  <input type="number" id="discountRateInput" value="30" step="0.1" min="0" max="100" oninput="onDiscountRateInput()"
+                    class="w-full pr-7 pl-3 py-2 text-right font-bold text-blue-700 bg-white border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+                </div>
+              </div>
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold text-slate-600 mb-1">임직원 할인 금액 (- 원, 직접 수정 가능)</label>
+                <input type="text" id="employeeDiscountAmount" value="15,903,000" inputmode="numeric" oninput="onEmployeeDiscountAmountInput(this)"
+                  class="w-full px-3.5 py-2 text-right font-bold text-emerald-700 bg-white border border-blue-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
           </div>
 
-          <div class="space-y-3.5">
+          <!-- 기타 공제 / 취등록세 / 할부 -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 총 차량가액 (옵션 포함)</label>
-              <input type="text" id="newCarPrice" value="45,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
-                class="w-full px-3.5 py-2.5 text-right font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">기타 추가 공제/계약금 (-)</label>
+              <input type="text" id="otherDiscount" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 공제/할인 금액 (임직원·프로모션·계약금 등 -)</label>
-              <input type="text" id="newCarDiscount" value="2,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
-                class="w-full px-3.5 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <label class="block text-xs font-semibold text-slate-600 mb-1">취등록세·부대비용 (+)</label>
+              <input type="text" id="newCarTax" value="3,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3 py-2.5 text-right font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
-
             <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">취등록세 및 부대비용 (공채·탁송·세금 +)</label>
-              <input type="text" id="newCarTax" value="3,100,000" inputmode="numeric" oninput="formatAndCalculate(this)"
-                class="w-full px-3.5 py-2.5 text-right font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 할부/대출 이용 금액 (-)</label>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 할부/대출 (-)</label>
               <input type="text" id="newCarLoan" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
-                class="w-full px-3.5 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                class="w-full px-3 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
             </div>
           </div>
         </div>
 
-        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
-          <span class="text-xs font-semibold text-slate-500">신규차 공제 반영 실부담액</span>
-          <span id="newCarNetDisplay" class="text-base font-extrabold text-blue-600">46,100,000 원</span>
+        <!-- 임직원 할인 과세 및 추가 세부담 자동 계산 박스 -->
+        <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-rose-900 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+              임직원 할인 과세 및 추가 세부담 자동 계산
+            </h3>
+            <span class="text-[11px] font-semibold text-rose-700 bg-white px-2.5 py-0.5 rounded-full border border-rose-200">
+              비과세 한도: 차량가 20% vs 240만 원 중 큰 금액
+            </span>
+          </div>
+
+          <!-- 비과세 한도 & 과세 대상 근로소득 표시 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-white/90 rounded-xl p-3 border border-rose-100">
+            <div class="flex items-center justify-between sm:block">
+              <span class="text-slate-500 block">비과세 한도 (차량가의 20% 또는 240만 원)</span>
+              <span id="nonTaxableLimitDisplay" class="font-bold text-slate-800 text-sm mt-0.5 block">10,602,000 원</span>
+            </div>
+            <div class="flex items-center justify-between sm:block sm:border-l sm:border-slate-100 sm:pl-3">
+              <span class="text-slate-500 block">과세 대상 근로소득 (할인액 - 비과세 한도)</span>
+              <span id="taxableIncomeDisplay" class="font-extrabold text-rose-600 text-sm mt-0.5 block">5,301,000 원</span>
+            </div>
+          </div>
+
+          <!-- 합산 실효부담률(%) 입력 및 프리셋 -->
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-700">소득세·지방소득세·건보료 합산 실효부담률 (%)</label>
+              <div class="flex flex-wrap gap-1">
+                <button type="button" onclick="setEffectiveTaxRate(26.4)" class="tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-rose-200 text-slate-700 hover:bg-rose-100 transition">26.4%</button>
+                <button type="button" onclick="setEffectiveTaxRate(38.5)" class="tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-rose-200 text-slate-700 hover:bg-rose-100 transition">38.5%</button>
+                <button type="button" onclick="setEffectiveTaxRate(42.5)" class="tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-rose-600 border border-rose-600 text-white shadow-sm transition">42.5%</button>
+                <button type="button" onclick="setEffectiveTaxRate(45.0)" class="tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-rose-200 text-slate-700 hover:bg-rose-100 transition">45.0%</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-4">
+                <div class="relative">
+                  <input type="number" id="effectiveTaxRateInput" value="42.5" step="0.1" min="0" max="100" oninput="onEffectiveTaxRateInput()"
+                    class="w-full pr-7 pl-3 py-2 text-right font-bold text-rose-700 bg-white border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
+                  <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">%</span>
+                </div>
+              </div>
+              <div class="sm:col-span-8 flex items-center justify-between bg-white px-3.5 py-2 rounded-xl border border-rose-200">
+                <span class="text-xs font-semibold text-slate-600">추가 세금/건보료 부담액 (+)</span>
+                <span id="employeeDiscountTaxDisplay" class="text-sm sm:text-base font-extrabold text-rose-600">+ 2,252,925 원</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 최종 필요 현금에 세금 합산 여부 체크박스 -->
+          <div class="pt-1">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="includeTaxInFinalCheckbox" checked onchange="calculateAll()"
+                class="w-4 h-4 rounded border-rose-300 text-rose-600 focus:ring-rose-500 cursor-pointer" />
+              <span class="text-xs font-bold text-rose-950">
+                최종 필요 현금에 임직원 할인 세금·건보료 부담액 합산하기
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 신규차 소계 -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">신규차 실부담 소계 (공제 차감 + 세금 반영)</span>
+          <span id="newCarNetDisplay" class="text-lg font-extrabold text-blue-600">42,359,925 원</span>
         </div>
       </section>
     </div>
 
-    <!-- 실시간 정산 요약 카드 -->
-    <section class="bg-slate-900 text-white rounded-2xl shadow-lg p-6 sm:p-7">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <h3 class="text-base sm:text-lg font-bold text-slate-100">실시간 최종 정산 요약</h3>
+    <!-- 3. 최종 정산 결과 요약 카드 (Dark Slate Dashboard) -->
+    <section class="bg-slate-900 text-white rounded-2xl shadow-xl p-6 sm:p-7 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-400"></span>
+          최종 정산 결과 요약
+        </h3>
         <span id="summaryFormulaTag" class="text-xs px-3 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-medium">
-          신규차 실부담액 - 중고차 정산금
+          (신규차 총액 - 공제 + 임직원 할인 세금) - 중고차 정산금
         </span>
       </div>
 
-      <div class="space-y-2.5 text-sm border-b border-slate-800 pb-4 mb-4">
-        <div class="flex justify-between text-slate-300">
-          <span>① 신규차 총 구매비용 (차량가 + 취등록세/부대비용)</span>
-          <span id="summaryNewGross" class="font-semibold text-white">48,100,000 원</span>
+      <div class="space-y-2.5 text-sm border-y border-slate-800 py-4">
+        <div class="flex justify-between items-center text-slate-300">
+          <span>① 신규차 정상 차량가 + 취등록세/부대비용</span>
+          <span id="summaryNewGross" class="font-semibold text-white">56,010,000 원</span>
         </div>
-        <div class="flex justify-between text-emerald-400">
-          <span>② 신규차 공제 및 할부 차감액</span>
-          <span id="summaryNewDeduction" class="font-semibold">- 2,000,000 원</span>
+        <div class="flex justify-between items-center text-emerald-400">
+          <span>② 임직원 할인 및 기타 공제/할부 차감액 (-)</span>
+          <span id="summaryNewDeduction" class="font-semibold">- 15,903,000 원</span>
         </div>
-        <div id="summaryUsedRow" class="flex justify-between text-amber-400">
-          <span>③ 기존 중고차 매각 정산 차감액</span>
+        <div id="summaryTaxRow" class="flex justify-between items-center text-rose-400">
+          <span>③ 임직원 할인 초과분 추가 세금·건보료 부담액 (+)</span>
+          <span id="summaryTaxAddition" class="font-semibold">+ 2,252,925 원</span>
+        </div>
+        <div id="summaryUsedRow" class="flex justify-between items-center text-amber-400">
+          <span>④ 기존 중고차 매각 정산 차감액 (-)</span>
           <span id="summaryUsedDeduction" class="font-semibold">- 31,000,000 원</span>
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p class="text-xs font-medium text-slate-400">최종 준비해야 할 필요 현금</p>
-          <p id="resultSubNote" class="text-xs text-slate-400 mt-0.5">
-            중고차 매각 정산금이 차감된 최종 필요 현금입니다.
+          <p class="text-xs font-semibold text-slate-400">최종 준비해야 할 필요 현금 (세금 포함 실부담액)</p>
+          <p id="resultSubNote" class="text-xs text-slate-400 mt-1">
+            중고차 매각 정산금 차감 및 임직원 할인 세금이 반영된 최종 필요 현금입니다.
           </p>
         </div>
-        <div class="text-left sm:text-right">
-          <span id="finalRequiredCash" class="text-2xl sm:text-3xl font-extrabold text-blue-400 tracking-tight">
-            15,100,000 원
+        <div class="text-left md:text-right">
+          <span id="finalRequiredCash" class="text-3xl sm:text-4xl font-extrabold text-blue-400 tracking-tight">
+            11,359,925 원
           </span>
         </div>
+      </div>
+
+      <!-- 유틸리티 버튼 영역: 복사 & HTML 저장 -->
+      <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-end gap-2.5">
+        <button type="button" onclick="copySummaryToClipboard()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-2">
+          <span>계산 결과 복사 (밴드/카톡 공유용)</span>
+        </button>
+        <button type="button" onclick="downloadHtmlFile()"
+          class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-2">
+          <span>HTML 파일 저장</span>
+        </button>
       </div>
     </section>
 
@@ -246,21 +372,107 @@
 
     // 문자열에서 숫자 추출
     function parseNumber(val) {
-      if (!val) return 0;
+      if (val === null || val === undefined || val === '') return 0;
       const num = parseInt(String(val).replace(/[^0-9-]/g, ''), 10);
       return isNaN(num) ? 0 : num;
     }
 
     // 천 단위 콤마 포맷
     function formatNumber(num) {
-      return Number(num || 0).toLocaleString('ko-KR');
+      return Math.round(Number(num || 0)).toLocaleString('ko-KR');
     }
 
-    // 입력 시 콤마 포맷팅 후 즉시 재계산
+    // 입력 시 콤마 포맷팅 후 재계산
     function formatAndCalculate(inputEl) {
       const raw = parseNumber(inputEl.value);
       inputEl.value = formatNumber(raw);
       calculateAll();
+    }
+
+    // 신규차 정상 차량가 변경 시 -> 현재 할인율(%) 기준으로 임직원 할인 금액 자동 갱신
+    function onNewPriceChange(inputEl) {
+      const rawPrice = parseNumber(inputEl.value);
+      inputEl.value = formatNumber(rawPrice);
+
+      const rate = parseFloat(document.getElementById('discountRateInput').value) || 0;
+      const discountAmt = Math.round(rawPrice * (rate / 100));
+      document.getElementById('employeeDiscountAmount').value = formatNumber(discountAmt);
+
+      calculateAll();
+    }
+
+    // 임직원 할인율 프리셋 버튼 클릭
+    function setDiscountRate(rate) {
+      document.getElementById('discountRateInput').value = rate;
+      updateRateButtonsUI(rate);
+      onDiscountRateInput();
+    }
+
+    // 임직원 할인율(%) 직접 입력 시 -> 할인 금액(원) 자동 산출
+    function onDiscountRateInput() {
+      const rate = parseFloat(document.getElementById('discountRateInput').value) || 0;
+      updateRateButtonsUI(rate);
+
+      const newPrice = parseNumber(document.getElementById('newCarPrice').value);
+      const discountAmt = Math.round(newPrice * (rate / 100));
+      document.getElementById('employeeDiscountAmount').value = formatNumber(discountAmt);
+
+      calculateAll();
+    }
+
+    // 임직원 할인 금액(원) 직접 수정 시 -> 할인율(%) 역산 반영
+    function onEmployeeDiscountAmountInput(inputEl) {
+      const rawDiscount = parseNumber(inputEl.value);
+      inputEl.value = formatNumber(rawDiscount);
+
+      const newPrice = parseNumber(document.getElementById('newCarPrice').value);
+      if (newPrice > 0) {
+        const calcRate = ((rawDiscount / newPrice) * 100).toFixed(1).replace(/\.0$/, '');
+        document.getElementById('discountRateInput').value = calcRate;
+        updateRateButtonsUI(parseFloat(calcRate));
+      }
+
+      calculateAll();
+    }
+
+    // 할인율 프리셋 버튼 활성 스타일 업데이트
+    function updateRateButtonsUI(activeRate) {
+      const buttons = document.querySelectorAll('.rate-btn');
+      buttons.forEach((btn) => {
+        const btnRate = parseFloat(btn.textContent.replace('%', ''));
+        if (btnRate === activeRate) {
+          btn.className = 'rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-blue-600 border border-blue-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'rate-btn px-2.5 py-1 text-xs font-bold rounded-lg bg-white border border-blue-200 text-slate-700 hover:bg-blue-100 transition';
+        }
+      });
+    }
+
+    // 실효세율 프리셋 버튼 클릭
+    function setEffectiveTaxRate(rate) {
+      document.getElementById('effectiveTaxRateInput').value = rate;
+      updateTaxRateButtonsUI(rate);
+      calculateAll();
+    }
+
+    // 실효세율 직접 입력
+    function onEffectiveTaxRateInput() {
+      const rate = parseFloat(document.getElementById('effectiveTaxRateInput').value) || 0;
+      updateTaxRateButtonsUI(rate);
+      calculateAll();
+    }
+
+    // 실효세율 버튼 활성 스타일 업데이트
+    function updateTaxRateButtonsUI(activeRate) {
+      const buttons = document.querySelectorAll('.tax-rate-btn');
+      buttons.forEach((btn) => {
+        const btnRate = parseFloat(btn.textContent.replace('%', ''));
+        if (btnRate === activeRate) {
+          btn.className = 'tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-rose-600 border border-rose-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'tax-rate-btn px-2 py-1 text-[11px] font-bold rounded-md bg-white border border-rose-200 text-slate-700 hover:bg-rose-100 transition';
+        }
+      });
     }
 
     // 상단 토글 버튼 클릭 시 모드 전환
@@ -296,8 +508,8 @@
         modeBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
 
         summaryUsedRow.classList.add('hidden');
-        summaryFormulaTag.textContent = '신규차 총액 - 신규차 공제';
-        resultSubNote.textContent = '중고차 항목을 제외하고 신규차의 공제만 반영한 금액입니다.';
+        summaryFormulaTag.textContent = '신규차 총액 - 공제 + 임직원 할인 세금';
+        resultSubNote.textContent = '중고차 항목을 제외하고 신규차의 공제와 임직원 할인 세금만 반영한 금액입니다.';
       } else {
         // 중고차 - 신규차 정산 모드
         usedSection.classList.remove('disabled-card');
@@ -313,8 +525,8 @@
         modeBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
 
         summaryUsedRow.classList.remove('hidden');
-        summaryFormulaTag.textContent = '신규차 실부담액 - 중고차 정산금';
-        resultSubNote.textContent = '중고차 매각 정산금이 차감된 최종 필요 현금입니다.';
+        summaryFormulaTag.textContent = '(신규차 총액 - 공제 + 임직원 할인 세금) - 중고차 정산금';
+        resultSubNote.textContent = '중고차 매각 정산금 차감 및 임직원 할인 세금이 반영된 최종 필요 현금입니다.';
       }
 
       calculateAll();
@@ -323,8 +535,9 @@
     // 전체 금액 실시간 산출
     function calculateAll() {
       const isNoUsedCar = document.getElementById('noUsedCarCheckbox').checked;
+      const includeTaxInFinal = document.getElementById('includeTaxInFinalCheckbox').checked;
 
-      // 1. 중고차 계산 (제외 체크 시 0원 처리)
+      // 1. 중고차 정산 계산 (제외 체크 시 0원 처리)
       const usedPrice = parseNumber(document.getElementById('usedCarPrice').value);
       const usedDebt = parseNumber(document.getElementById('usedCarDebt').value);
       const usedFee = parseNumber(document.getElementById('usedCarFee').value);
@@ -336,36 +549,60 @@
         ? '계산 제외 (0 원)'
         : `${formatNumber(rawUsedNet)} 원`;
 
-      // 2. 신규차 계산 (총 차량가 + 취등록세/부대비용 - 신규차 공제 - 할부)
+      // 2. 신규차 구매 및 공제 계산
       const newPrice = parseNumber(document.getElementById('newCarPrice').value);
-      const newDiscount = parseNumber(document.getElementById('newCarDiscount').value);
+      const employeeDiscount = parseNumber(document.getElementById('employeeDiscountAmount').value);
+      const otherDiscount = parseNumber(document.getElementById('otherDiscount').value);
       const newTax = parseNumber(document.getElementById('newCarTax').value);
       const newLoan = parseNumber(document.getElementById('newCarLoan').value);
 
       const newGross = newPrice + newTax;
-      const newTotalDeduction = newDiscount + newLoan;
-      const newNet = newGross - newTotalDeduction;
+      const newTotalDeduction = employeeDiscount + otherDiscount + newLoan;
 
+      // 3. 임직원 할인 과세 계산 (비과세 한도: 차량 정상가의 20% 또는 240만 원 중 큰 금액)
+      const nonTaxableLimit = Math.max(Math.round(newPrice * 0.2), 2400000);
+      const taxableIncome = Math.max(0, employeeDiscount - nonTaxableLimit);
+      const effectiveTaxRate = parseFloat(document.getElementById('effectiveTaxRateInput').value) || 0;
+      const employeeDiscountTax = Math.round(taxableIncome * (effectiveTaxRate / 100));
+      const appliedTax = includeTaxInFinal ? employeeDiscountTax : 0;
+
+      document.getElementById('nonTaxableLimitDisplay').textContent = `${formatNumber(nonTaxableLimit)} 원`;
+      document.getElementById('taxableIncomeDisplay').textContent = `${formatNumber(taxableIncome)} 원`;
+      document.getElementById('employeeDiscountTaxDisplay').textContent = `+ ${formatNumber(employeeDiscountTax)} 원`;
+
+      // 신규차 소계 (공제 차감 + 세금 반영)
+      const newNet = newGross - newTotalDeduction + appliedTax;
       document.getElementById('newCarNetDisplay').textContent = `${formatNumber(newNet)} 원`;
 
-      // 3. 최종 필요 현금
+      // 4. 최종 필요 현금
       const finalCash = newNet - effectiveUsedNet;
 
+      // 요약 대시보드 업데이트
       document.getElementById('summaryNewGross').textContent = `${formatNumber(newGross)} 원`;
       document.getElementById('summaryNewDeduction').textContent = `- ${formatNumber(newTotalDeduction)} 원`;
+
+      const summaryTaxRow = document.getElementById('summaryTaxRow');
+      if (includeTaxInFinal) {
+        summaryTaxRow.classList.remove('opacity-45', 'line-through');
+        document.getElementById('summaryTaxAddition').textContent = `+ ${formatNumber(employeeDiscountTax)} 원`;
+      } else {
+        summaryTaxRow.classList.add('opacity-45', 'line-through');
+        document.getElementById('summaryTaxAddition').textContent = `+ 0 원 (미합산)`;
+      }
+
       document.getElementById('summaryUsedDeduction').textContent = `- ${formatNumber(effectiveUsedNet)} 원`;
 
       const finalEl = document.getElementById('finalRequiredCash');
       if (finalCash < 0) {
         finalEl.textContent = `+ ${formatNumber(Math.abs(finalCash))} 원 (잔액 남음)`;
-        finalEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight';
+        finalEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400 tracking-tight';
       } else {
         finalEl.textContent = `${formatNumber(finalCash)} 원`;
-        finalEl.className = 'text-2xl sm:text-3xl font-extrabold text-blue-400 tracking-tight';
+        finalEl.className = 'text-3xl sm:text-4xl font-extrabold text-blue-400 tracking-tight';
       }
     }
 
-    // 계약서 업로드 핸들러
+    // 계약서 파일 업로드 핸들러
     function handleFileUpload(event, type) {
       const file = event.target.files[0];
       if (!file) return;
@@ -378,13 +615,92 @@
         if (document.getElementById('noUsedCarCheckbox').checked) {
           setCalcMode(false);
         }
-        showToast(`중고차 문서 "${file.name}"가 등록되었습니다.`);
+        showToast(`중고차 문서 "${file.name}"가 첨부되었습니다.`);
       } else {
         const label = document.getElementById('newFileName');
         label.textContent = `첨부됨: ${file.name}`;
         label.classList.remove('hidden');
-        showToast(`신규차 문서 "${file.name}"가 등록되었습니다.`);
+        showToast(`신규차 문서 "${file.name}"가 첨부되었습니다.`);
       }
+    }
+
+    // 기본값 초기화
+    function resetAll() {
+      document.getElementById('usedCarPrice').value = '31,000,000';
+      document.getElementById('usedCarDebt').value = '0';
+      document.getElementById('usedCarFee').value = '0';
+
+      document.getElementById('newCarPrice').value = '53,010,000';
+      document.getElementById('discountRateInput').value = '30';
+      document.getElementById('employeeDiscountAmount').value = '15,903,000';
+      document.getElementById('otherDiscount').value = '0';
+      document.getElementById('newCarTax').value = '3,000,000';
+      document.getElementById('newCarLoan').value = '0';
+
+      document.getElementById('effectiveTaxRateInput').value = '42.5';
+      document.getElementById('includeTaxInFinalCheckbox').checked = true;
+
+      updateRateButtonsUI(30);
+      updateTaxRateButtonsUI(42.5);
+      setCalcMode(false);
+      showToast('모든 항목이 기본값으로 초기화되었습니다.');
+    }
+
+    // 계산 결과 텍스트 클립보드 복사 (execCommand 활용)
+    function copySummaryToClipboard() {
+      const isNoUsedCar = document.getElementById('noUsedCarCheckbox').checked;
+      const modeText = isNoUsedCar ? '신규차만 구매 (중고차 제외)' : '중고차 처분 + 신규차 구매';
+      const newGross = document.getElementById('summaryNewGross').textContent;
+      const newDeduction = document.getElementById('summaryNewDeduction').textContent;
+      const taxAddition = document.getElementById('summaryTaxAddition').textContent;
+      const usedDeduction = document.getElementById('summaryUsedDeduction').textContent;
+      const finalCash = document.getElementById('finalRequiredCash').textContent;
+      const discountRate = document.getElementById('discountRateInput').value;
+      const taxRate = document.getElementById('effectiveTaxRateInput').value;
+
+      const lines = [
+        `[차량 정산 및 임직원 할인 세금 계산 결과]`,
+        `• 정산 모드: ${modeText}`,
+        `• 신규차 총액(차량가+세금): ${newGross}`,
+        `• 임직원 할인(${discountRate}%) 및 공제: ${newDeduction}`,
+        `• 임직원 할인 추가 세부담(${taxRate}%): ${taxAddition}`
+      ];
+
+      if (!isNoUsedCar) {
+        lines.push(`• 기존 중고차 매각 정산 차감: ${usedDeduction}`);
+      }
+
+      lines.push(`------------------------------`);
+      lines.push(`▶ 최종 필요 현금: ${finalCash}`);
+
+      const textArea = document.createElement('textarea');
+      textArea.value = lines.join('\n');
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('계산 결과가 클립보드에 복사되었습니다!');
+      } catch (err) {
+        showToast('복사에 실패했습니다. 다시 시도해 주세요.');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    // 현재 HTML 파일 다운로드
+    function downloadHtmlFile() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ocar-ncar-tax-calc.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('HTML 파일(ocar-ncar-tax-calc.html)이 저장되었습니다.');
     }
 
     // 초기 계산 실행
