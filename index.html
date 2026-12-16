@@ -3,1109 +3,392 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>현대·기아 임직원 계약서 AI/OCR 대차 정산 계산기</title>
-  <!-- Tailwind CSS -->
+  <title>중고차 · 신규차 정산 및 필요 현금 계산기</title>
+  <!-- Tailwind CSS 로드 -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Tesseract.js (브라우저 내장 한글/영문 OCR 엔진) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <!-- Pretendard / Inter 폰트 -->
-  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Inter 및 Pretendard 폰트 -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-      background-color: #f3f5f9;
-      color: #191f28;
-      -webkit-tap-highlight-color: transparent;
+      font-family: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+    }
+    .disabled-card {
+      opacity: 0.45;
+      pointer-events: none;
+      filter: grayscale(65%);
+      transition: all 0.25s ease;
+    }
+    .active-card {
+      opacity: 1;
+      pointer-events: auto;
+      filter: none;
+      transition: all 0.25s ease;
     }
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       -webkit-appearance: none;
       margin: 0;
     }
-    .card-shadow {
-      box-shadow: 0 4px 20px rgba(0, 20, 50, 0.045);
-    }
-    .dropzone-active {
-      border-color: #2563eb !important;
-      background-color: #eff6ff !important;
-    }
-    /* 커스텀 스크롤바 */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 999px;
-    }
   </style>
 </head>
-<body class="antialiased pb-20">
+<body class="min-h-screen bg-slate-100 text-slate-800 py-6 px-4 sm:px-6">
+  <div class="max-w-4xl mx-auto space-y-6">
 
-  <!-- 상단 네비게이션 헤더 -->
-  <header class="bg-[#05141f] text-white sticky top-0 z-30 shadow-md">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow">
-          AI
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight flex flex-wrap items-center gap-2">
-            임직원 계약서 OCR·AI 대차 정산 계산기
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
-              계약서 자동인식 · 과세 · 추금계산
-            </span>
-          </h1>
-          <p class="text-xs text-slate-400">이전차량 & 신규차량 견적서 업로드 → 항목 자동 추출 및 대차 실구입 현금 정산</p>
-        </div>
-      </div>
-
-      <!-- 상단 빠른 액션 버튼 -->
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="loadSorentoExample()"
-          class="px-3 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
-          🚙 쏘렌토 견적서 예제 불러오기
-        </button>
-        <button type="button" onclick="resetAll()"
-          class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-          ↺ 초기화
-        </button>
-        <button type="button" onclick="copySettlementSummary()"
-          class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
-          📋 정산결과 복사 (밴드/카톡)
-        </button>
-      </div>
+    <!-- 알림 메시지 박스 (alert() 대체용) -->
+    <div id="toastMessage" class="hidden fixed top-4 right-4 z-50 max-w-sm bg-slate-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 transition-all">
+      <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
+      <span id="toastText">알림 메시지</span>
     </div>
-  </header>
 
-  <!-- 토스트 알림 -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-full shadow-2xl border border-slate-700 transition-all">
-    알림 메시지
+    <!-- 상단 헤더 & 모드 전환 컨트롤 -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+            중고차 · 신규차 정산 및 필요 현금 계산기
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">
+            계약서 업로드 또는 금액 입력으로 최종 필요 현금을 실시간 산출합니다.
+          </p>
+        </div>
+
+        <!-- 상단 '중고차 - 신규차' / '신규차만' 전환 버튼 -->
+        <div class="inline-flex items-center bg-slate-100 p-1.5 rounded-xl border border-slate-200 self-start sm:self-auto shrink-0">
+          <button type="button" id="btnModeBoth" onclick="setCalcMode(false)"
+            class="px-4 py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition">
+            중고차 - 신규차
+          </button>
+          <button type="button" id="btnModeNewOnly" onclick="setCalcMode(true)"
+            class="px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            신규차만
+          </button>
+        </div>
+      </div>
+
+      <!-- 중고차 항목 제외 체크박스 -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none p-1 rounded-lg hover:bg-slate-50 transition">
+          <input type="checkbox" id="noUsedCarCheckbox" onchange="toggleNoUsedCar(this.checked)"
+            class="w-5 h-5 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+          <span class="text-sm font-bold text-slate-800">
+            중고차 항목 제외 (중고차 계산 안 함 · 신규차 공제만 적용)
+          </span>
+        </label>
+        <span id="modeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200">
+          중고차 + 신규차 정산 모드
+        </span>
+      </div>
+    </header>
+
+    <!-- 입력 영역 2열 그리드 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+      <!-- 1. 기존 중고차 입력 카드 -->
+      <section id="usedCarSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 active-card flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              기존 중고차 (처분)
+            </h2>
+            <span id="usedStatusTag" class="text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200">
+              매각 정산 포함
+            </span>
+          </div>
+
+          <!-- 중고차 계약서 업로드 UI -->
+          <div class="mb-4">
+            <label class="block text-xs font-semibold text-slate-500 mb-1.5">중고차 계약서 / 등록증 업로드 (선택)</label>
+            <input type="file" id="usedCarFile" accept="image/*,.pdf" onchange="handleFileUpload(event, 'used')"
+              class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-amber-50 file:text-amber-700 hover:file:bg-amber-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50" />
+            <p id="usedFileName" class="text-xs text-amber-700 font-medium mt-1 hidden"></p>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">중고차 매각 예정가 (원)</label>
+              <input type="text" id="usedCarPrice" value="31,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">기존 차량 잔여 할부/리스 상환금 (-)</label>
+              <input type="text" id="usedCarDebt" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-semibold text-red-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">매도비 / 이전 수수료 등 차감 (-)</label>
+              <input type="text" id="usedCarFee" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-semibold text-red-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">중고차 순수 정산 금액</span>
+          <span id="usedCarNetDisplay" class="text-base font-extrabold text-amber-600">31,000,000 원</span>
+        </div>
+      </section>
+
+      <!-- 2. 신규차 입력 카드 -->
+      <section id="newCarSection" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+              신규차 (구매 및 공제)
+            </h2>
+            <span class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">
+              신차 정산
+            </span>
+          </div>
+
+          <!-- 신규차 계약서 업로드 UI -->
+          <div class="mb-4">
+            <label class="block text-xs font-semibold text-slate-500 mb-1.5">신규차 견적서 / 계약서 업로드 (선택)</label>
+            <input type="file" id="newCarFile" accept="image/*,.pdf" onchange="handleFileUpload(event, 'new')"
+              class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer border border-slate-200 rounded-xl p-1.5 bg-slate-50" />
+            <p id="newFileName" class="text-xs text-blue-700 font-medium mt-1 hidden"></p>
+          </div>
+
+          <div class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 총 차량가액 (옵션 포함)</label>
+              <input type="text" id="newCarPrice" value="45,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-bold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 공제/할인 금액 (임직원·프로모션·계약금 등 -)</label>
+              <input type="text" id="newCarDiscount" value="2,000,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">취등록세 및 부대비용 (공채·탁송·세금 +)</label>
+              <input type="text" id="newCarTax" value="3,100,000" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">신규차 할부/대출 이용 금액 (-)</label>
+              <input type="text" id="newCarLoan" value="0" inputmode="numeric" oninput="formatAndCalculate(this)"
+                class="w-full px-3.5 py-2.5 text-right font-semibold text-emerald-600 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-500">신규차 공제 반영 실부담액</span>
+          <span id="newCarNetDisplay" class="text-base font-extrabold text-blue-600">46,100,000 원</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- 실시간 정산 요약 카드 -->
+    <section class="bg-slate-900 text-white rounded-2xl shadow-lg p-6 sm:p-7">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <h3 class="text-base sm:text-lg font-bold text-slate-100">실시간 최종 정산 요약</h3>
+        <span id="summaryFormulaTag" class="text-xs px-3 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 font-medium">
+          신규차 실부담액 - 중고차 정산금
+        </span>
+      </div>
+
+      <div class="space-y-2.5 text-sm border-b border-slate-800 pb-4 mb-4">
+        <div class="flex justify-between text-slate-300">
+          <span>① 신규차 총 구매비용 (차량가 + 취등록세/부대비용)</span>
+          <span id="summaryNewGross" class="font-semibold text-white">48,100,000 원</span>
+        </div>
+        <div class="flex justify-between text-emerald-400">
+          <span>② 신규차 공제 및 할부 차감액</span>
+          <span id="summaryNewDeduction" class="font-semibold">- 2,000,000 원</span>
+        </div>
+        <div id="summaryUsedRow" class="flex justify-between text-amber-400">
+          <span>③ 기존 중고차 매각 정산 차감액</span>
+          <span id="summaryUsedDeduction" class="font-semibold">- 31,000,000 원</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <p class="text-xs font-medium text-slate-400">최종 준비해야 할 필요 현금</p>
+          <p id="resultSubNote" class="text-xs text-slate-400 mt-0.5">
+            중고차 매각 정산금이 차감된 최종 필요 현금입니다.
+          </p>
+        </div>
+        <div class="text-left sm:text-right">
+          <span id="finalRequiredCash" class="text-2xl sm:text-3xl font-extrabold text-blue-400 tracking-tight">
+            15,100,000 원
+          </span>
+        </div>
+      </div>
+    </section>
+
   </div>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
-
-    <!-- 상단 핵심 요약 배너 (최종 필요 현금 대시보드) -->
-    <section class="bg-gradient-to-br from-[#002c5f] via-[#073873] to-[#05141f] text-white rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
-      <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-blue-400/10 blur-2xl pointer-events-none"></div>
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
-        <div class="space-y-2">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold">
-            <span>💰 대차 최종 정산 요약 (신규차 총비용 - 이전차 매각가)</span>
-          </div>
-          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
-            최종 필요 현금(추금): <span id="bannerNetCash" class="text-amber-300">983.0만 원</span>
-          </h2>
-          <p id="bannerSubText" class="text-xs sm:text-sm text-blue-100/80">
-            신차 총 구입비용 4,083.0만 원(세금·부대비용 포함) - 이전차 매각가 3,100.0만 원 기준
-          </p>
-        </div>
-
-        <!-- 3단 요약 카드 -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto lg:min-w-[540px]">
-          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <div class="text-xs text-blue-200 font-medium">① 신규차 총 구입비용</div>
-            <div id="bannerNewTotal" class="text-lg sm:text-xl font-bold mt-1">4,083.0만 원</div>
-            <div id="bannerNewDetail" class="text-[11px] text-blue-200/75 mt-0.5">할인가 + 소득세 + 취등록세</div>
-          </div>
-          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
-            <div class="text-xs text-emerald-300 font-medium">② 이전차 매각 회수금</div>
-            <div id="bannerOldSell" class="text-lg sm:text-xl font-bold text-emerald-300 mt-1">- 3,100.0만 원</div>
-            <div id="bannerOldDefense" class="text-[11px] text-emerald-200/80 mt-0.5">사원할인 감가방어 +1,340만 원</div>
-          </div>
-          <div class="bg-amber-400/20 backdrop-blur-md border border-amber-300/40 rounded-2xl p-4">
-            <div class="text-xs text-amber-200 font-semibold">③ 실제 추가 필요 현금</div>
-            <div id="bannerDiffCard" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-1">983.0만 원</div>
-            <div id="bannerDiffWon" class="text-[11px] text-amber-100/85 mt-0.5">9,830,000원</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- STEP 0: 계약서/견적서 업로드 및 AI·OCR 자동 분석 섹션 -->
-    <section class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">STEP 0 · 자동 스캔</span>
-            <h3 class="text-base sm:text-lg font-bold text-slate-900">계약서 / 견적서 이미지 업로드 자동 인식</h3>
-          </div>
-          <p class="text-xs text-slate-500 mt-1">
-            현대·기아 차량 견적서(캡처/사진)를 올리면 <strong>차량기본가격, 옵션가격, 총 할인금액, 판매가격, 취득세, 부대비용</strong>을 자동 추출합니다.
-          </p>
-        </div>
-
-        <!-- 분석 엔진 선택 및 Gemini API 키 옵션 -->
-        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
-          <div class="flex items-center gap-1.5">
-            <label class="text-xs font-bold text-slate-700 whitespace-nowrap pl-1">분석 엔진:</label>
-            <select id="analysisEngine" onchange="toggleApiKeyBox()"
-              class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600">
-              <option value="gemini">✨ Gemini AI 정밀 추출 (추천)</option>
-              <option value="ocr">🔍 브라우저 내장 OCR (Tesseract.js)</option>
-            </select>
-          </div>
-          <div id="apiKeyContainer" class="flex items-center gap-1.5">
-            <input type="password" id="geminiApiKey" placeholder="Gemini API Key (선택/미입력시 자동연동)"
-              class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 w-full sm:w-52 focus:outline-none focus:border-blue-600" />
-          </div>
-        </div>
-      </div>
-
-      <!-- 좌우 2개 업로드 존 (이전 차량 계약서 / 신규 차량 계약서) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
-        
-        <!-- 1. 이전 차량 계약서 업로드 -->
-        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/60 transition relative flex flex-col justify-between"
-          id="dropzone-old"
-          ondragover="handleDragOver(event, 'old')"
-          ondragleave="handleDragLeave(event, 'old')"
-          ondrop="handleDrop(event, 'old')">
-          
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                이전 차량 계약서 / 견적서 (보유중고차)
-              </span>
-              <span id="status-old" class="text-[11px] font-semibold text-slate-400">대기 중</span>
-            </div>
-
-            <!-- 업로드 안내 또는 미리보기 -->
-            <div id="empty-old" onclick="document.getElementById('file-old').click()"
-              class="cursor-pointer py-7 px-4 text-center rounded-xl hover:bg-white/80 transition">
-              <div class="text-3xl mb-2">📄</div>
-              <p class="text-xs sm:text-sm font-bold text-slate-700">클릭하거나 견적서 이미지를 드래그하세요</p>
-              <p class="text-[11px] text-slate-400 mt-1">JPG, PNG, WEBP 지원 (정상가·사원할인가 자동인식)</p>
-            </div>
-
-            <div id="preview-wrap-old" class="hidden space-y-3">
-              <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white max-h-52 flex items-center justify-center">
-                <img id="preview-img-old" src="" alt="이전 차량 계약서 미리보기" class="max-h-52 w-auto object-contain" />
-                <button type="button" onclick="clearUpload('old')"
-                  class="absolute top-2 right-2 bg-slate-900/75 hover:bg-rose-600 text-white text-xs px-2.5 py-1 rounded-lg transition">
-                  삭제
-                </button>
-              </div>
-              <!-- 인식된 텍스트/결과 요약 -->
-              <div id="parsed-info-old" class="text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-600">
-                이미지가 업로드되었습니다. 분석 버튼을 눌러주세요.
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
-            <input type="file" id="file-old" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'old')" />
-            <button type="button" onclick="document.getElementById('file-old').click()"
-              class="px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
-              📁 파일 선택
-            </button>
-            <button type="button" id="btn-analyze-old" onclick="analyzeContract('old')" disabled
-              class="flex-1 py-2 px-3 text-xs font-bold rounded-xl bg-emerald-600 disabled:bg-slate-300 hover:bg-emerald-500 text-white transition shadow-sm">
-              ✨ 이전차 계약서 자동 분석
-            </button>
-          </div>
-        </div>
-
-        <!-- 2. 신규 차량 계약서 업로드 -->
-        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/60 transition relative flex flex-col justify-between"
-          id="dropzone-new"
-          ondragover="handleDragOver(event, 'new')"
-          ondragleave="handleDragLeave(event, 'new')"
-          ondrop="handleDrop(event, 'new')">
-          
-          <div>
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-                신규 차량 계약서 / 견적서 (구매예정 신차)
-              </span>
-              <span id="status-new" class="text-[11px] font-semibold text-slate-400">대기 중</span>
-            </div>
-
-            <div id="empty-new" onclick="document.getElementById('file-new').click()"
-              class="cursor-pointer py-7 px-4 text-center rounded-xl hover:bg-white/80 transition">
-              <div class="text-3xl mb-2">📑</div>
-              <p class="text-xs sm:text-sm font-bold text-slate-700">클릭하거나 신차 견적서 이미지를 드래그하세요</p>
-              <p class="text-[11px] text-slate-400 mt-1">정상가·할인가·취득세·등록부대비용 자동 파싱</p>
-            </div>
-
-            <div id="preview-wrap-new" class="hidden space-y-3">
-              <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white max-h-52 flex items-center justify-center">
-                <img id="preview-img-new" src="" alt="신규 차량 계약서 미리보기" class="max-h-52 w-auto object-contain" />
-                <button type="button" onclick="clearUpload('new')"
-                  class="absolute top-2 right-2 bg-slate-900/75 hover:bg-rose-600 text-white text-xs px-2.5 py-1 rounded-lg transition">
-                  삭제
-                </button>
-              </div>
-              <div id="parsed-info-new" class="text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-600">
-                이미지가 업로드되었습니다. 분석 버튼을 눌러주세요.
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
-            <input type="file" id="file-new" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'new')" />
-            <button type="button" onclick="document.getElementById('file-new').click()"
-              class="px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
-              📁 파일 선택
-            </button>
-            <button type="button" id="btn-analyze-new" onclick="analyzeContract('new')" disabled
-              class="flex-1 py-2 px-3 text-xs font-bold rounded-xl bg-blue-600 disabled:bg-slate-300 hover:bg-blue-500 text-white transition shadow-sm">
-              ✨ 신규차 계약서 자동 분석
-            </button>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- OCR 진행 상태 바 (Tesseract 실행 시 표시) -->
-      <div id="ocrProgressWrap" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-3.5">
-        <div class="flex justify-between items-center text-xs font-bold text-blue-800 mb-1.5">
-          <span id="ocrProgressText">한글 OCR 엔진 초기화 및 텍스트 인식 중...</span>
-          <span id="ocrProgressPct">0%</span>
-        </div>
-        <div class="w-full bg-blue-200/70 h-2 rounded-full overflow-hidden">
-          <div id="ocrProgressBar" class="bg-blue-600 h-full rounded-full transition-all duration-200" style="width: 0%;"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 메인 2컬럼 계산기 & 최종 정산 영수증 -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-      <!-- 좌측 7컬럼: 1단계(이전차), 2단계(신규차 & 임직원할인 과세 & 취등록세) -->
-      <div class="lg:col-span-7 space-y-6">
-
-        <!-- [1단계] 보유 중고차(이전차) 감가 분석 -->
-        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-sm">1</span>
-              <div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900">보유 중고차 (이전차) 감가 및 매각 분석</h3>
-                <p class="text-xs text-slate-500">정상가와 사원할인가 대비 현재 중고차 매각 시세를 비교합니다.</p>
-              </div>
-            </div>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">단위: 원</span>
-          </div>
-
-          <!-- 세부 구성 (기본가 + 옵션가 자동합산 보조) -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">정상 출고가 (차량+옵션)</label>
-              <input type="text" id="oldNormalWon" value="45,000,000" oninput="handleCurrencyInput(this); calculateAll()"
-                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
-              <p id="oldNormalManLabel" class="text-[11px] text-slate-400 text-right mt-1">4,500.0만 원</p>
-            </div>
-
-            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">기존 사원할인 구매가</label>
-              <input type="text" id="oldEmpWon" value="31,600,000" oninput="handleCurrencyInput(this); calculateAll()"
-                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-blue-700 focus:outline-none focus:border-blue-600 text-sm">
-              <p id="oldEmpManLabel" class="text-[11px] text-blue-500 text-right mt-1">3,160.0만 원</p>
-            </div>
-
-            <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200">
-              <label class="block text-xs font-bold text-emerald-800 mb-1">현재 중고 매각 시세</label>
-              <input type="text" id="oldMarketWon" value="31,000,000" oninput="handleCurrencyInput(this); calculateAll()"
-                class="w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-right font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600 text-sm">
-              <p id="oldMarketManLabel" class="text-[11px] text-emerald-700 text-right mt-1 font-semibold">3,100.0만 원</p>
-            </div>
-          </div>
-
-          <!-- 감가상각 비교 결과 박스 -->
-          <div class="mt-4 bg-slate-50 rounded-2xl p-4 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center sm:text-left">
-            <div>
-              <span class="text-xs text-slate-500 block">정상가 대비 감가액</span>
-              <span id="resOldNormalDep" class="text-sm font-bold text-rose-600">-1,400.0만 원 (-31.1%)</span>
-            </div>
-            <div>
-              <span class="text-xs text-slate-500 block">사원할인가 대비 실감가</span>
-              <span id="resOldEmpDep" class="text-sm font-bold text-slate-800">-60.0만 원 (-1.9%)</span>
-            </div>
-            <div class="sm:text-right">
-              <span class="text-xs text-blue-600 font-semibold block">🛡️ 사원할인 감가 방어액</span>
-              <span id="resOldDefense" class="text-sm font-extrabold text-blue-700">+1,340.0만 원</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- [2단계] 신규 차량 구매, 임직원 할인 과세 & 취등록세 -->
-        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-sm">2</span>
-              <div>
-                <h3 class="text-base sm:text-lg font-bold text-slate-900">신규 차량 구매가 · 임직원 과세 · 취등록세</h3>
-                <p class="text-xs text-slate-500">계약서 추출 데이터 또는 직접 입력값으로 총 구입비용을 산출합니다.</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- 차량가격 / 옵션가 / 할인가 입력 -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
-            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
-              <label class="block text-xs font-semibold text-slate-600 mb-1">신차 정상 출고가 (차량기본+옵션)</label>
-              <input type="text" id="newNormalWon" value="48,000,000" oninput="handleCurrencyInput(this); calculateAll()"
-                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
-              <div class="flex justify-between items-center mt-1 text-[11px] text-slate-400">
-                <span id="newNormalBreakdown">기본+옵션 합계</span>
-                <span id="newNormalManLabel">4,800.0만 원</span>
-              </div>
-            </div>
-
-            <div class="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
-              <div class="flex justify-between items-center mb-1">
-                <label class="text-xs font-bold text-blue-900">사원할인 적용 차량 판매가</label>
-                <span id="newDiscountRateBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-600 text-white">20.8% 할인</span>
-              </div>
-              <input type="text" id="newDiscountedWon" value="38,000,000" oninput="handleCurrencyInput(this); calculateAll()"
-                class="w-full bg-white border border-blue-400 rounded-xl px-3 py-2 text-right font-extrabold text-blue-700 focus:outline-none focus:border-blue-600 text-sm">
-              <div class="flex justify-between items-center mt-1 text-[11px] text-blue-700 font-medium">
-                <span id="newDiscountAmtLabel">할인액: -1,000.0만 원</span>
-                <span id="newDiscountedManLabel">3,800.0만 원</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 임직원 자사할인 근로소득세 계산 영역 -->
-          <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 mb-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <div>
-                <h4 class="text-xs sm:text-sm font-bold text-slate-800">🧾 임직원 자사할인 근로소득세 (비과세 한도 초과분)</h4>
-                <p class="text-[11px] text-slate-500">비과세 한도 = MAX(정상출고가 × 20%, 연 240만 원)</p>
-              </div>
-              <div class="flex items-center gap-1.5">
-                <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">본인 세율:</label>
-                <select id="taxBracket" onchange="calculateAll()"
-                  class="bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600">
-                  <option value="0.066">6.6% (6%+지방세)</option>
-                  <option value="0.165">16.5% (15%+지방세)</option>
-                  <option value="0.264" selected>26.4% (24%+지방세)</option>
-                  <option value="0.385">38.5% (35%+지방세)</option>
-                  <option value="0.418">41.8% (38%+지방세)</option>
-                  <option value="0.425">42.5% (고소득 구간)</option>
-                  <option value="0.440">44.0% (40%+지방세)</option>
-                  <option value="0.462">46.2% (42%+지방세)</option>
-                  <option value="0.495">49.5% (45%+지방세)</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 text-xs bg-white/80 rounded-xl p-3 border border-amber-200/60">
-              <div>
-                <span class="text-[11px] text-slate-500 block">비과세 한도액</span>
-                <span id="resExemptLimit" class="font-bold text-emerald-700">960.0만 원</span>
-              </div>
-              <div>
-                <span class="text-[11px] text-slate-500 block">과세 대상 초과분</span>
-                <span id="resTaxableExcess" class="font-bold text-amber-800">40.0만 원</span>
-              </div>
-              <div class="text-right">
-                <span class="text-[11px] text-slate-500 block">원천징수 예상 세금</span>
-                <span id="resEmpIncomeTax" class="font-extrabold text-rose-600">+ 105,600원</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 취등록세 및 등록 부대비용 영역 -->
-          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-              <div class="flex items-center gap-2">
-                <h4 class="text-xs sm:text-sm font-bold text-slate-800">🏛️ 취등록세 및 등록 부대비용</h4>
-                <label class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 cursor-pointer bg-blue-100/70 px-2 py-0.5 rounded-lg">
-                  <input type="checkbox" id="autoRegTaxToggle" checked onchange="calculateAll()" class="rounded text-blue-600">
-                  자동 계산 (할인가÷1.1×세율)
-                </label>
-              </div>
-              <select id="carCategory" onchange="calculateAll()"
-                class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-700">
-                <option value="normal">일반 승용차 (7%)</option>
-                <option value="hev">하이브리드 (7% - 40만 감면)</option>
-                <option value="ev">전기/수소차 (7% - 140만 감면)</option>
-                <option value="compact">경차 (4% - 75만 감면)</option>
-              </select>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">취득세 (계약서 추출 또는 자동산출)</label>
-                <input type="text" id="acqTaxWon" value="2,418,180" oninput="onManualRegTaxInput(this)"
-                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">공채할인 · 번호판 · 인지대 등 부대비용</label>
-                <input type="text" id="miscRegWon" value="100,000" oninput="handleCurrencyInput(this); calculateAll()"
-                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- 우측 5컬럼: [3단계] 대차 최종 정산 영수증 (Sticky) -->
-      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
-        <div class="bg-white rounded-3xl p-6 card-shadow border-2 border-[#002c5f]/15">
-          <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
-            <div>
-              <span class="text-[11px] font-bold tracking-wider uppercase text-blue-600">STEP 3 · FINAL SETTLEMENT</span>
-              <h3 class="text-xl font-extrabold text-slate-900">대차 최종 필요 현금 정산서</h3>
-            </div>
-            <span class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-lg">
-              🧾
-            </span>
-          </div>
-
-          <div class="space-y-3 text-sm">
-            <div class="flex justify-between items-center">
-              <span class="text-slate-500">신규차 정상 출고가</span>
-              <span id="recNewNormal" class="text-slate-400 line-through">48,000,000원</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-700 font-semibold">① 사원할인 적용 차량가</span>
-              <span id="recNewDiscounted" class="font-bold text-slate-900">38,000,000원</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-600">② 임직원 할인 근로소득세</span>
-              <span id="recEmpTax" class="font-semibold text-rose-600">+ 105,600원</span>
-            </div>
-            <div class="flex justify-between items-center">
-              <span class="text-slate-600">③ 취등록세 및 부대비용 계</span>
-              <span id="recRegTotal" class="font-semibold text-slate-800">+ 2,518,180원</span>
-            </div>
-
-            <!-- 소계: 신규차 과세포함 총 구입비용 -->
-            <div class="bg-slate-100 rounded-2xl p-3.5 my-2 flex justify-between items-center">
-              <div>
-                <span class="text-xs font-bold text-slate-800 block">신규차 총 구입비용 (과세포함)</span>
-                <span id="recNewTotalMan" class="text-[11px] text-blue-700 font-semibold">약 4,062.4만 원</span>
-              </div>
-              <span id="recNewTotalWon" class="text-base sm:text-lg font-extrabold text-blue-800">40,623,780원</span>
-            </div>
-
-            <!-- 차감: 이전 차량 매각 금액 -->
-            <div class="flex justify-between items-center pt-1">
-              <div>
-                <span class="text-emerald-700 font-bold block">- 이전 차량 매각 예상가</span>
-                <span id="recOldInfo" class="text-[11px] text-emerald-600">구매 3,160만 → 매각 3,100만</span>
-              </div>
-              <span id="recOldSellWon" class="text-base font-extrabold text-emerald-600">- 31,000,000원</span>
-            </div>
-
-            <!-- 최종 결과: 실제 추가 필요 현금 -->
-            <div class="border-t-2 border-dashed border-slate-300 pt-4 mt-4">
-              <div class="bg-[#002c5f] text-white rounded-2xl p-4 shadow-md">
-                <div class="flex justify-between items-center">
-                  <span class="text-xs font-semibold text-blue-200">최종 추가 필요 현금 (추금)</span>
-                  <span class="text-[11px] px-2 py-0.5 rounded bg-white/15 text-amber-300 font-semibold">총구입비 - 매각가</span>
-                </div>
-                <div class="flex items-baseline justify-between mt-2">
-                  <span id="recFormulaText" class="text-xs text-blue-200">4,062만 - 3,100만</span>
-                  <div class="text-right">
-                    <span id="recFinalMan" class="text-2xl sm:text-3xl font-extrabold text-amber-300">962.4만 원</span>
-                    <span id="recFinalWon" class="block text-xs text-blue-100/85 mt-0.5">9,623,780원</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 인식 로그 디버그 토글 (OCR 원문 확인용) -->
-          <div class="mt-5 pt-4 border-t border-slate-100">
-            <button type="button" onclick="toggleRawTextLog()"
-              class="w-full text-left text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center justify-between">
-              <span>🔍 계약서 인식 원문 / 추출 내역 보기</span>
-              <span id="rawLogArrow">▼</span>
-            </button>
-            <pre id="rawTextLog" class="hidden mt-2 p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] overflow-x-auto max-h-44 whitespace-pre-wrap leading-relaxed">아직 분석된 계약서 로그가 없습니다.</pre>
-          </div>
-        </div>
-      </div>
-
-    </div>
-  </main>
-
   <script>
-    // 업로드된 이미지 데이터 저장소
-    const uploadedFiles = {
-      old: { file: null, base64: null, mimeType: null },
-      new: { file: null, base64: null, mimeType: null }
-    };
+    let toastTimer = null;
 
-    // 토스트 메시지 표시
+    // 커스텀 알림 토스트 (alert 대체)
     function showToast(message) {
-      const toast = document.getElementById('toast');
-      toast.textContent = message;
+      const toast = document.getElementById('toastMessage');
+      const toastText = document.getElementById('toastText');
+      toastText.textContent = message;
       toast.classList.remove('hidden');
-      setTimeout(() => {
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         toast.classList.add('hidden');
-      }, 2800);
+      }, 3200);
     }
 
-    // API 키 입력란 토글
-    function toggleApiKeyBox() {
-      const engine = document.getElementById('analysisEngine').value;
-      const box = document.getElementById('apiKeyContainer');
-      if (engine === 'gemini') {
-        box.classList.remove('hidden');
+    // 문자열에서 숫자 추출
+    function parseNumber(val) {
+      if (!val) return 0;
+      const num = parseInt(String(val).replace(/[^0-9-]/g, ''), 10);
+      return isNaN(num) ? 0 : num;
+    }
+
+    // 천 단위 콤마 포맷
+    function formatNumber(num) {
+      return Number(num || 0).toLocaleString('ko-KR');
+    }
+
+    // 입력 시 콤마 포맷팅 후 즉시 재계산
+    function formatAndCalculate(inputEl) {
+      const raw = parseNumber(inputEl.value);
+      inputEl.value = formatNumber(raw);
+      calculateAll();
+    }
+
+    // 상단 토글 버튼 클릭 시 모드 전환
+    function setCalcMode(isNewOnly) {
+      const checkbox = document.getElementById('noUsedCarCheckbox');
+      checkbox.checked = isNewOnly;
+      toggleNoUsedCar(isNewOnly);
+    }
+
+    // 체크박스 상태 변경 시 중고차 카드 활성화/비활성화 및 요약 갱신
+    function toggleNoUsedCar(isChecked) {
+      const usedSection = document.getElementById('usedCarSection');
+      const usedStatusTag = document.getElementById('usedStatusTag');
+      const btnBoth = document.getElementById('btnModeBoth');
+      const btnNewOnly = document.getElementById('btnModeNewOnly');
+      const modeBadge = document.getElementById('modeBadge');
+      const summaryUsedRow = document.getElementById('summaryUsedRow');
+      const summaryFormulaTag = document.getElementById('summaryFormulaTag');
+      const resultSubNote = document.getElementById('resultSubNote');
+
+      if (isChecked) {
+        // 신규차만 계산 모드 (중고차 항목 계산 제외)
+        usedSection.classList.remove('active-card');
+        usedSection.classList.add('disabled-card');
+
+        usedStatusTag.textContent = '계산 제외됨';
+        usedStatusTag.className = 'text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg border border-slate-200';
+
+        btnNewOnly.className = 'px-4 py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition';
+        btnBoth.className = 'px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition';
+
+        modeBadge.textContent = '신규차만 계산 모드 (중고차 제외)';
+        modeBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+        summaryUsedRow.classList.add('hidden');
+        summaryFormulaTag.textContent = '신규차 총액 - 신규차 공제';
+        resultSubNote.textContent = '중고차 항목을 제외하고 신규차의 공제만 반영한 금액입니다.';
       } else {
-        box.classList.add('hidden');
-      }
-    }
+        // 중고차 - 신규차 정산 모드
+        usedSection.classList.remove('disabled-card');
+        usedSection.classList.add('active-card');
 
-    // 원문 로그 토글
-    function toggleRawTextLog() {
-      const log = document.getElementById('rawTextLog');
-      const arrow = document.getElementById('rawLogArrow');
-      log.classList.toggle('hidden');
-      arrow.textContent = log.classList.contains('hidden') ? '▼' : '▲';
-    }
+        usedStatusTag.textContent = '매각 정산 포함';
+        usedStatusTag.className = 'text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200';
 
-    // 드래그 앤 드롭 핸들러
-    function handleDragOver(e, target) {
-      e.preventDefault();
-      document.getElementById(`dropzone-${target}`).classList.add('dropzone-active');
-    }
+        btnBoth.className = 'px-4 py-2 text-sm font-bold rounded-lg bg-white text-blue-600 shadow-sm transition';
+        btnNewOnly.className = 'px-4 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-slate-900 transition';
 
-    function handleDragLeave(e, target) {
-      e.preventDefault();
-      document.getElementById(`dropzone-${target}`).classList.remove('dropzone-active');
-    }
+        modeBadge.textContent = '중고차 + 신규차 정산 모드';
+        modeBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200';
 
-    function handleDrop(e, target) {
-      e.preventDefault();
-      document.getElementById(`dropzone-${target}`).classList.remove('dropzone-active');
-      const files = e.dataTransfer.files;
-      if (files && files.length > 0) {
-        processSelectedFile(files[0], target);
-      }
-    }
-
-    function handleFileSelect(e, target) {
-      const files = e.target.files;
-      if (files && files.length > 0) {
-        processSelectedFile(files[0], target);
-      }
-    }
-
-    // 파일 읽기 및 미리보기 렌더링
-    function processSelectedFile(file, target) {
-      if (!file.type.startsWith('image/')) {
-        showToast('⚠️ 이미지 파일(JPG, PNG, WEBP)만 업로드할 수 있습니다.');
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = function (event) {
-        const dataUrl = event.target.result;
-        const base64Data = dataUrl.split(',')[1];
-
-        uploadedFiles[target] = {
-          file: file,
-          base64: base64Data,
-          mimeType: file.type
-        };
-
-        document.getElementById(`empty-${target}`).classList.add('hidden');
-        document.getElementById(`preview-wrap-${target}`).classList.remove('hidden');
-        document.getElementById(`preview-img-${target}`).src = dataUrl;
-        document.getElementById(`btn-analyze-${target}`).disabled = false;
-        document.getElementById(`status-${target}`).textContent = '분석 준비완료';
-        document.getElementById(`status-${target}`).className = 'text-[11px] font-bold text-blue-600';
-        document.getElementById(`parsed-info-${target}`).innerHTML =
-          `<span class="font-semibold text-slate-700">${file.name}</span> 업로드 완료. 우측 하단 <strong>[자동 분석]</strong> 버튼을 클릭하세요.`;
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function clearUpload(target) {
-      uploadedFiles[target] = { file: null, base64: null, mimeType: null };
-      document.getElementById(`file-${target}`).value = '';
-      document.getElementById(`empty-${target}`).classList.remove('hidden');
-      document.getElementById(`preview-wrap-${target}`).classList.add('hidden');
-      document.getElementById(`btn-analyze-${target}`).disabled = true;
-      document.getElementById(`status-${target}`).textContent = '대기 중';
-      document.getElementById(`status-${target}`).className = 'text-[11px] font-semibold text-slate-400';
-    }
-
-    // 계약서 분석 메인 진입점 (Gemini AI 또는 Tesseract OCR 분기)
-    async function analyzeContract(target) {
-      const data = uploadedFiles[target];
-      if (!data || !data.base64) {
-        showToast('먼저 계약서 이미지를 업로드해주세요.');
-        return;
-      }
-
-      const engine = document.getElementById('analysisEngine').value;
-      const btn = document.getElementById(`btn-analyze-${target}`);
-      const statusEl = document.getElementById(`status-${target}`);
-
-      btn.disabled = true;
-      btn.textContent = '⏳ 분석 중...';
-      statusEl.textContent = '인식 진행 중...';
-      statusEl.className = 'text-[11px] font-bold text-amber-600';
-
-      try {
-        let extracted = null;
-        if (engine === 'gemini') {
-          extracted = await runGeminiVisionExtraction(data.base64, data.mimeType, target);
-        } else {
-          extracted = await runTesseractOCR(data.file, target);
-        }
-
-        if (extracted) {
-          applyExtractedDataToForm(extracted, target);
-          statusEl.textContent = '✅ 인식 완료';
-          statusEl.className = 'text-[11px] font-bold text-emerald-600';
-          showToast(`✅ ${target === 'old' ? '이전 차량' : '신규 차량'} 계약서 금액이 자동 반영되었습니다!`);
-        }
-      } catch (err) {
-        console.error(err);
-        statusEl.textContent = '⚠️ 인식 실패 (수동입력 가능)';
-        statusEl.className = 'text-[11px] font-bold text-rose-600';
-        showToast('인식 중 오류가 발생했습니다. 브라우저 OCR 모드로 전환하거나 수동으로 입력해주세요.');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = target === 'old' ? '✨ 이전차 계약서 자동 분석' : '✨ 신규차 계약서 자동 분석';
-        document.getElementById('ocrProgressWrap').classList.add('hidden');
-      }
-    }
-
-    // 1) Gemini Vision API 기반 정밀 JSON 구조화 추출 (지수 백오프 적용)
-    async function runGeminiVisionExtraction(base64Data, mimeType, target) {
-      const userKey = document.getElementById('geminiApiKey').value.trim();
-      const apiKey = userKey || ""; // Canvas 환경에서는 빈 문자열 시 자동 주입
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-      const prompt = `당신은 현대자동차·기아 차량 견적서 및 계약서 분석 전문가입니다.
-첨부된 이미지에서 다음 금액(원 단위 정수)과 차종명을 정확히 추출해 JSON으로 반환하세요.
-- carName: 차종명 (예: "쏘렌토 5인승 HEV 1.6 시그니처")
-- basePrice: 차량기본가격 (원 단위 숫자, 없으면 0)
-- optionPrice: 옵션가격 (원 단위 숫자, 없으면 0)
-- normalTotalPrice: 정상 출고가 합계 (차량기본가격 + 옵션가격, 원 단위 숫자)
-- totalDiscount: 총 할인 금액 (양수 원 단위 숫자, 없으면 0)
-- salePrice: 차량 판매가격 (할인 적용 후 최종 차량 판매가격, 원 단위 숫자)
-- acquisitionTax: 취득세 (등록/부대비용 내 취득세 항목, 원 단위 숫자, 없으면 0)
-- totalRegCost: 등록/부대비용 총액 (원 단위 숫자, 없으면 0)
-- initialTotalCost: 초기 구입비용 (인도금 + 등록/부대비용 총액, 원 단위 숫자, 없으면 0)`;
-
-      const payload = {
-        contents: [
-          {
-            role: "user",
-            parts: [
-              { text: prompt },
-              {
-                inlineData: {
-                  mimeType: mimeType,
-                  data: base64Data
-                }
-              }
-            ]
-          }
-        ],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              carName: { type: "STRING" },
-              basePrice: { type: "NUMBER" },
-              optionPrice: { type: "NUMBER" },
-              normalTotalPrice: { type: "NUMBER" },
-              totalDiscount: { type: "NUMBER" },
-              salePrice: { type: "NUMBER" },
-              acquisitionTax: { type: "NUMBER" },
-              totalRegCost: { type: "NUMBER" },
-              initialTotalCost: { type: "NUMBER" }
-            },
-            required: ["carName", "basePrice", "optionPrice", "normalTotalPrice", "totalDiscount", "salePrice", "acquisitionTax", "totalRegCost", "initialTotalCost"]
-          }
-        }
-      };
-
-      const delays = [1000, 2000, 4000];
-      let lastError = null;
-
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-          }
-
-          const result = await response.json();
-          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!text) throw new Error('Empty response');
-
-          const parsed = JSON.parse(text);
-          document.getElementById('rawTextLog').textContent =
-            `[Gemini AI 추출 결과 - ${target === 'old' ? '이전차' : '신규차'}]\n` + JSON.stringify(parsed, null, 2);
-          return parsed;
-        } catch (err) {
-          lastError = err;
-          if (attempt < delays.length) {
-            await new Promise(res => setTimeout(res, delays[attempt]));
-          }
-        }
-      }
-
-      // API 키가 없거나 외부 호스팅(GitHub Pages)에서 키 미입력 시 자동으로 내장 OCR 폴백
-      showToast('🔄 AI 키가 미설정되어 브라우저 내장 한글 OCR로 자동 전환합니다...');
-      return await runTesseractOCR(uploadedFiles[target].file, target);
-    }
-
-    // 2) 브라우저 내장 Tesseract.js 한글 OCR + 정규식 파싱 (API 키 불필요, GitHub Pages 완벽 작동)
-    async function runTesseractOCR(file, target) {
-      const progressWrap = document.getElementById('ocrProgressWrap');
-      const progressText = document.getElementById('ocrProgressText');
-      const progressPct = document.getElementById('ocrProgressPct');
-      const progressBar = document.getElementById('ocrProgressBar');
-
-      progressWrap.classList.remove('hidden');
-
-      const worker = await Tesseract.createWorker('kor+eng', 1, {
-        logger: m => {
-          if (m.status === 'recognizing text') {
-            const pct = Math.round(m.progress * 100);
-            progressText.textContent = '계약서 한글/숫자 광학 문자 인식(OCR) 진행 중...';
-            progressPct.textContent = `${pct}%`;
-            progressBar.style.width = `${pct}%`;
-          } else {
-            progressText.textContent = `OCR 엔진 준비 중 (${m.status})...`;
-          }
-        }
-      });
-
-      const { data: { text } } = await worker.recognize(file);
-      await worker.terminate();
-
-      document.getElementById('rawTextLog').textContent =
-        `[Tesseract OCR 원문 - ${target === 'old' ? '이전차' : '신규차'}]\n` + text;
-
-      return parseKoreanContractText(text);
-    }
-
-    // 현대/기아 견적서 텍스트 정규식 파서
-    function parseKoreanContractText(rawText) {
-      const clean = rawText.replace(/,/g, '').replace(/\s+/g, ' ');
-
-      function extractNumberAfterKeyword(keywords) {
-        for (const kw of keywords) {
-          const regex = new RegExp(kw + '[^0-9\\-]*(-?[0-9]{5,9})', 'i');
-          const match = clean.match(regex);
-          if (match && match[1]) {
-            return Math.abs(parseInt(match[1], 10));
-          }
-        }
-        return 0;
-      }
-
-      const basePrice = extractNumberAfterKeyword(['차량기본가격', '기본가격', '차량가격']);
-      const optionPrice = extractNumberAfterKeyword(['옵션가격', '선택품목', '옵션합계']);
-      const totalDiscount = extractNumberAfterKeyword(['총 할인 금액', '총할인금액', '할인금액', '근속D/C율']);
-      const salePrice = extractNumberAfterKeyword(['차량 판매가격', '차량판매가격', '판매가격', '인도금']);
-      const acquisitionTax = extractNumberAfterKeyword(['취득세']);
-      const totalRegCost = extractNumberAfterKeyword(['등록/부대비용 총액', '부대비용 총액', '등록비']);
-      const initialTotalCost = extractNumberAfterKeyword(['초기 구입비용', '초기구입비용']);
-
-      let normalTotalPrice = basePrice + optionPrice;
-      if (normalTotalPrice === 0 && salePrice > 0) {
-        normalTotalPrice = salePrice + totalDiscount;
-      }
-
-      // 차종명 추정
-      let carName = '인식된 견적 차량';
-      const carMatch = rawText.match(/(쏘렌토|싼타페|카니발|그랜저|아반떼|투싼|스포티지|팰리세이드|아이오닉|EV6|EV9|K5|K8|G80|GV70|GV80)[^\n]*/);
-      if (carMatch) {
-        carName = carMatch[0].trim().slice(0, 32);
-      }
-
-      return {
-        carName,
-        basePrice,
-        optionPrice,
-        normalTotalPrice,
-        totalDiscount,
-        salePrice,
-        acquisitionTax,
-        totalRegCost,
-        initialTotalCost
-      };
-    }
-
-    // 추출된 데이터를 폼 입력 필드에 자동 반영
-    function applyExtractedDataToForm(data, target) {
-      const normalPrice = data.normalTotalPrice || (data.basePrice + data.optionPrice) || 0;
-      const salePrice = data.salePrice || Math.max(0, normalPrice - (data.totalDiscount || 0));
-
-      const infoHtml = `
-        <div class="font-bold text-slate-800 mb-1">🚗 ${data.carName || '견적서 분석 완료'}</div>
-        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
-          <span>정상 출고가: <strong>${formatWon(normalPrice)}</strong></span>
-          <span>할인 판매가: <strong class="text-blue-700">${formatWon(salePrice)}</strong></span>
-          <span>총 할인금액: <strong class="text-rose-600">-${formatWon(data.totalDiscount || (normalPrice - salePrice))}</strong></span>
-          <span>등록/부대비용: <strong>${formatWon(data.totalRegCost || data.acquisitionTax || 0)}</strong></span>
-        </div>
-      `;
-      document.getElementById(`parsed-info-${target}`).innerHTML = infoHtml;
-
-      if (target === 'old') {
-        if (normalPrice > 0) document.getElementById('oldNormalWon').value = normalPrice.toLocaleString('ko-KR');
-        if (salePrice > 0) document.getElementById('oldEmpWon').value = salePrice.toLocaleString('ko-KR');
-      } else if (target === 'new') {
-        if (normalPrice > 0) document.getElementById('newNormalWon').value = normalPrice.toLocaleString('ko-KR');
-        if (salePrice > 0) document.getElementById('newDiscountedWon').value = salePrice.toLocaleString('ko-KR');
-
-        if (data.basePrice > 0 || data.optionPrice > 0) {
-          document.getElementById('newNormalBreakdown').textContent =
-            `기본 ${(data.basePrice / 10000).toLocaleString()}만 + 옵션 ${(data.optionPrice / 10000).toLocaleString()}만`;
-        }
-
-        // 견적서에 취득세나 등록부대비용이 명시되어 있으면 자동 반영
-        if (data.acquisitionTax > 0) {
-          document.getElementById('autoRegTaxToggle').checked = false;
-          document.getElementById('acqTaxWon').value = data.acquisitionTax.toLocaleString('ko-KR');
-          const misc = Math.max(0, (data.totalRegCost || 0) - data.acquisitionTax);
-          if (misc > 0) {
-            document.getElementById('miscRegWon').value = misc.toLocaleString('ko-KR');
-          }
-        } else if (data.totalRegCost > 0) {
-          document.getElementById('autoRegTaxToggle').checked = false;
-          document.getElementById('acqTaxWon').value = data.totalRegCost.toLocaleString('ko-KR');
-          document.getElementById('miscRegWon').value = '0';
-        }
+        summaryUsedRow.classList.remove('hidden');
+        summaryFormulaTag.textContent = '신규차 실부담액 - 중고차 정산금';
+        resultSubNote.textContent = '중고차 매각 정산금이 차감된 최종 필요 현금입니다.';
       }
 
       calculateAll();
     }
 
-    // 첨부해주신 기아 쏘렌토 HEV 견적서 수치 예제 바로 적용
-    function loadSorentoExample() {
-      // 이전차: 쏘렌토 HEV 견적서 기준 (정상 4,810만 / 사원할인 3,162.35만 / 시세 3,100만)
-      document.getElementById('oldNormalWon').value = '48,100,000';
-      document.getElementById('oldEmpWon').value = '31,623,507';
-      document.getElementById('oldMarketWon').value = '31,000,000';
-
-      // 신규차: 4,800만 정상 -> 3,800만 사원할인 (또는 원하는 값 수정 가능)
-      document.getElementById('newNormalWon').value = '48,000,000';
-      document.getElementById('newDiscountedWon').value = '38,000,000';
-      document.getElementById('newNormalBreakdown').textContent = '예제: 쏘렌토 HEV 4,810만 방어 후 신차 대차';
-      document.getElementById('autoRegTaxToggle').checked = true;
-      document.getElementById('carCategory').value = 'hev';
-      document.getElementById('miscRegWon').value = '70,000';
-
-      calculateAll();
-      showToast('🚙 쏘렌토 HEV 견적서(4,810만 → 3,162만) 및 신차 대차 예제가 적용되었습니다.');
-    }
-
-    // 초기값 리셋
-    function resetAll() {
-      clearUpload('old');
-      clearUpload('new');
-      document.getElementById('oldNormalWon').value = '45,000,000';
-      document.getElementById('oldEmpWon').value = '31,600,000';
-      document.getElementById('oldMarketWon').value = '31,000,000';
-      document.getElementById('newNormalWon').value = '48,000,000';
-      document.getElementById('newDiscountedWon').value = '38,000,000';
-      document.getElementById('newNormalBreakdown').textContent = '기본+옵션 합계';
-      document.getElementById('autoRegTaxToggle').checked = true;
-      document.getElementById('carCategory').value = 'normal';
-      document.getElementById('miscRegWon').value = '100,000';
-      document.getElementById('taxBracket').value = '0.264';
-      calculateAll();
-      showToast('↺ 모든 입력값이 기본값으로 초기화되었습니다.');
-    }
-
-    // 통화 입력 필드 천단위 콤마 자동 포맷
-    function handleCurrencyInput(inputEl) {
-      const raw = inputEl.value.replace(/[^0-9]/g, '');
-      if (!raw) {
-        inputEl.value = '0';
-        return;
-      }
-      inputEl.value = parseInt(raw, 10).toLocaleString('ko-KR');
-    }
-
-    function onManualRegTaxInput(inputEl) {
-      document.getElementById('autoRegTaxToggle').checked = false;
-      handleCurrencyInput(inputEl);
-      calculateAll();
-    }
-
-    function parseWon(elementId) {
-      const val = document.getElementById(elementId).value.replace(/[^0-9]/g, '');
-      return val ? parseInt(val, 10) : 0;
-    }
-
-    function formatWon(num) {
-      return Math.round(num).toLocaleString('ko-KR') + '원';
-    }
-
-    function formatMan(wonVal) {
-      return (wonVal / 10000).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '만 원';
-    }
-
-    // 전체 3단계 실시간 정산 로직
+    // 전체 금액 실시간 산출
     function calculateAll() {
-      // [1단계] 보유 중고차(이전차) 감가 분석
-      const oldNormal = parseWon('oldNormalWon');
-      const oldEmp = parseWon('oldEmpWon');
-      const oldMarket = parseWon('oldMarketWon');
+      const isNoUsedCar = document.getElementById('noUsedCarCheckbox').checked;
 
-      document.getElementById('oldNormalManLabel').textContent = formatMan(oldNormal);
-      document.getElementById('oldEmpManLabel').textContent = formatMan(oldEmp);
-      document.getElementById('oldMarketManLabel').textContent = formatMan(oldMarket);
+      // 1. 중고차 계산 (제외 체크 시 0원 처리)
+      const usedPrice = parseNumber(document.getElementById('usedCarPrice').value);
+      const usedDebt = parseNumber(document.getElementById('usedCarDebt').value);
+      const usedFee = parseNumber(document.getElementById('usedCarFee').value);
 
-      const oldNormalDep = oldMarket - oldNormal;
-      const oldNormalDepRate = oldNormal > 0 ? (oldNormalDep / oldNormal) * 100 : 0;
-      const oldEmpDep = oldMarket - oldEmp;
-      const oldEmpDepRate = oldEmp > 0 ? (oldEmpDep / oldEmp) * 100 : 0;
-      const oldDefense = oldNormal - oldEmp;
+      const rawUsedNet = usedPrice - usedDebt - usedFee;
+      const effectiveUsedNet = isNoUsedCar ? 0 : rawUsedNet;
 
-      document.getElementById('resOldNormalDep').textContent =
-        `${oldNormalDep >= 0 ? '+' : ''}${formatMan(oldNormalDep)} (${oldNormalDepRate.toFixed(1)}%)`;
-      document.getElementById('resOldEmpDep').textContent =
-        `${oldEmpDep >= 0 ? '+' : ''}${formatMan(oldEmpDep)} (${oldEmpDepRate.toFixed(1)}%)`;
-      document.getElementById('resOldDefense').textContent =
-        `${oldDefense >= 0 ? '+' : ''}${formatMan(oldDefense)}`;
+      document.getElementById('usedCarNetDisplay').textContent = isNoUsedCar
+        ? '계산 제외 (0 원)'
+        : `${formatNumber(rawUsedNet)} 원`;
 
-      // [2단계] 신규 차량 구매 및 임직원 할인 과세 계산
-      const newNormal = parseWon('newNormalWon');
-      const newDiscounted = parseWon('newDiscountedWon');
+      // 2. 신규차 계산 (총 차량가 + 취등록세/부대비용 - 신규차 공제 - 할부)
+      const newPrice = parseNumber(document.getElementById('newCarPrice').value);
+      const newDiscount = parseNumber(document.getElementById('newCarDiscount').value);
+      const newTax = parseNumber(document.getElementById('newCarTax').value);
+      const newLoan = parseNumber(document.getElementById('newCarLoan').value);
 
-      document.getElementById('newNormalManLabel').textContent = formatMan(newNormal);
-      document.getElementById('newDiscountedManLabel').textContent = formatMan(newDiscounted);
+      const newGross = newPrice + newTax;
+      const newTotalDeduction = newDiscount + newLoan;
+      const newNet = newGross - newTotalDeduction;
 
-      const discountAmt = Math.max(0, newNormal - newDiscounted);
-      const discountRate = newNormal > 0 ? (discountAmt / newNormal) * 100 : 0;
+      document.getElementById('newCarNetDisplay').textContent = `${formatNumber(newNet)} 원`;
 
-      document.getElementById('newDiscountRateBadge').textContent = `${discountRate.toFixed(1)}% 할인`;
-      document.getElementById('newDiscountAmtLabel').textContent = `할인액: -${formatMan(discountAmt)}`;
+      // 3. 최종 필요 현금
+      const finalCash = newNet - effectiveUsedNet;
 
-      // 임직원 자사할인 비과세 한도 = MAX(정상출고가 * 20%, 240만원)
-      const exemptLimit = Math.max(newNormal * 0.20, 2400000);
-      const taxableExcess = Math.max(0, discountAmt - exemptLimit);
-      const taxRate = parseFloat(document.getElementById('taxBracket').value) || 0.264;
-      const empIncomeTax = Math.round(taxableExcess * taxRate);
+      document.getElementById('summaryNewGross').textContent = `${formatNumber(newGross)} 원`;
+      document.getElementById('summaryNewDeduction').textContent = `- ${formatNumber(newTotalDeduction)} 원`;
+      document.getElementById('summaryUsedDeduction').textContent = `- ${formatNumber(effectiveUsedNet)} 원`;
 
-      document.getElementById('resExemptLimit').textContent = formatMan(exemptLimit);
-      document.getElementById('resTaxableExcess').textContent = formatMan(taxableExcess);
-      document.getElementById('resEmpIncomeTax').textContent = `+ ${formatWon(empIncomeTax)}`;
-
-      // 취등록세 계산
-      const autoReg = document.getElementById('autoRegTaxToggle').checked;
-      const category = document.getElementById('carCategory').value;
-      let acqTax = 0;
-
-      if (autoReg) {
-        const taxBase = Math.round(newDiscounted / 1.1);
-        if (category === 'normal') {
-          acqTax = Math.floor((taxBase * 0.07) / 10) * 10;
-        } else if (category === 'hev') {
-          acqTax = Math.max(0, Math.floor((taxBase * 0.07) / 10) * 10 - 400000);
-        } else if (category === 'ev') {
-          acqTax = Math.max(0, Math.floor((taxBase * 0.07) / 10) * 10 - 1400000);
-        } else if (category === 'compact') {
-          acqTax = Math.max(0, Math.floor((taxBase * 0.04) / 10) * 10 - 750000);
-        }
-        document.getElementById('acqTaxWon').value = acqTax.toLocaleString('ko-KR');
+      const finalEl = document.getElementById('finalRequiredCash');
+      if (finalCash < 0) {
+        finalEl.textContent = `+ ${formatNumber(Math.abs(finalCash))} 원 (잔액 남음)`;
+        finalEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight';
       } else {
-        acqTax = parseWon('acqTaxWon');
+        finalEl.textContent = `${formatNumber(finalCash)} 원`;
+        finalEl.className = 'text-2xl sm:text-3xl font-extrabold text-blue-400 tracking-tight';
       }
-
-      const miscReg = parseWon('miscRegWon');
-      const totalRegCost = acqTax + miscReg;
-
-      // [3단계] 대차 최종 필요 현금 정산
-      const newTotalCost = newDiscounted + empIncomeTax + totalRegCost;
-      const netCashNeeded = newTotalCost - oldMarket;
-
-      // 상단 요약 배너 업데이트
-      document.getElementById('bannerNetCash').textContent = formatMan(netCashNeeded);
-      document.getElementById('bannerSubText').textContent =
-        `신규차 총 구입비용 ${formatMan(newTotalCost)}(과세포함) - 이전차 매각가 ${formatMan(oldMarket)} 기준`;
-      document.getElementById('bannerNewTotal').textContent = formatMan(newTotalCost);
-      document.getElementById('bannerNewDetail').textContent =
-        `차량 ${formatMan(newDiscounted)} + 세금·부대 ${formatMan(empIncomeTax + totalRegCost)}`;
-      document.getElementById('bannerOldSell').textContent = `- ${formatMan(oldMarket)}`;
-      document.getElementById('bannerOldDefense').textContent = `사원할인 감가방어 +${formatMan(oldDefense)}`;
-      document.getElementById('bannerDiffCard').textContent = formatMan(netCashNeeded);
-      document.getElementById('bannerDiffWon').textContent = formatWon(netCashNeeded);
-
-      // 우측 정산 영수증 업데이트
-      document.getElementById('recNewNormal').textContent = formatWon(newNormal);
-      document.getElementById('recNewDiscounted').textContent = formatWon(newDiscounted);
-      document.getElementById('recEmpTax').textContent = `+ ${formatWon(empIncomeTax)}`;
-      document.getElementById('recRegTotal').textContent = `+ ${formatWon(totalRegCost)}`;
-
-      document.getElementById('recNewTotalMan').textContent = `약 ${formatMan(newTotalCost)}`;
-      document.getElementById('recNewTotalWon').textContent = formatWon(newTotalCost);
-
-      document.getElementById('recOldInfo').textContent =
-        `구매 ${(oldEmp / 10000).toLocaleString()}만 → 매각 ${(oldMarket / 10000).toLocaleString()}만`;
-      document.getElementById('recOldSellWon').textContent = `- ${formatWon(oldMarket)}`;
-
-      document.getElementById('recFormulaText').textContent =
-        `${Math.round(newTotalCost / 10000).toLocaleString()}만 - ${Math.round(oldMarket / 10000).toLocaleString()}만`;
-      document.getElementById('recFinalMan').textContent = formatMan(netCashNeeded);
-      document.getElementById('recFinalWon').textContent = formatWon(netCashNeeded);
     }
 
-    // 정산 결과 텍스트 클립보드 복사 (모바일 사파리/네이버 밴드 호환)
-    function copySettlementSummary() {
-      const oldNormal = document.getElementById('oldNormalWon').value;
-      const oldEmp = document.getElementById('oldEmpWon').value;
-      const oldMarket = document.getElementById('oldMarketWon').value;
-      const newNormal = document.getElementById('newNormalWon').value;
-      const newDisc = document.getElementById('newDiscountedWon').value;
-      const empTax = document.getElementById('recEmpTax').textContent;
-      const regTotal = document.getElementById('recRegTotal').textContent;
-      const newTotal = document.getElementById('recNewTotalWon').textContent;
-      const finalMan = document.getElementById('recFinalMan').textContent;
-      const finalWon = document.getElementById('recFinalWon').textContent;
+    // 계약서 업로드 핸들러
+    function handleFileUpload(event, type) {
+      const file = event.target.files[0];
+      if (!file) return;
 
-      const text = `[현대·기아 임직원 차량 대차 및 과세 정산서]
-1. 보유 중고차(이전차)
- - 정상 출고가: ${oldNormal}원
- - 기존 사원할인가: ${oldEmp}원
- - 현재 중고 매각가: ${oldMarket}원
+      if (type === 'used') {
+        const label = document.getElementById('usedFileName');
+        label.textContent = `첨부됨: ${file.name}`;
+        label.classList.remove('hidden');
 
-2. 신규 차량(구매 신차)
- - 신차 정상 출고가: ${newNormal}원
- - 사원할인 차량가: ${newDisc}원
- - 임직원 할인 근로소득세: ${empTax}
- - 취등록세 및 부대비용: ${regTotal}
- - 과세포함 총 구입비용: ${newTotal}
-
-3. 최종 대차 필요 현금(추금)
- ▶ ${finalMan} (${finalWon})`;
-
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('📋 대차 정산 내역이 복사되었습니다! 밴드나 카톡에 붙여넣기 하세요.');
-      } catch (e) {
-        showToast('복사에 실패했습니다.');
+        if (document.getElementById('noUsedCarCheckbox').checked) {
+          setCalcMode(false);
+        }
+        showToast(`중고차 문서 "${file.name}"가 등록되었습니다.`);
+      } else {
+        const label = document.getElementById('newFileName');
+        label.textContent = `첨부됨: ${file.name}`;
+        label.classList.remove('hidden');
+        showToast(`신규차 문서 "${file.name}"가 등록되었습니다.`);
       }
-      document.body.removeChild(textarea);
     }
 
-    // 페이지 로드 시 초기 계산
-    window.addEventListener('DOMContentLoaded', () => {
-      calculateAll();
-    });
+    // 초기 계산 실행
+    window.addEventListener('DOMContentLoaded', calculateAll);
   </script>
 </body>
 </html>
