@@ -3,1017 +3,1107 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>생애 만기별(60·65·70세) 은퇴 자산 추세 및 연도별 자산표</title>
+  <title>현대·기아 임직원 계약서 AI/OCR 대차 정산 계산기</title>
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tesseract.js (브라우저 내장 한글/영문 OCR 엔진) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <!-- Pretendard / Inter 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <style>
     body {
-      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f3f5f9;
+      color: #191f28;
+      -webkit-tap-highlight-color: transparent;
     }
-    /* 숫자 입력 스피너 가독성 개선 */
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button {
-      opacity: 0.65;
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
-    /* SVG 요소 부드러운 전환 애니메이션 */
-    .arch-anim {
-      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    .card-shadow {
+      box-shadow: 0 4px 20px rgba(0, 20, 50, 0.045);
+    }
+    .dropzone-active {
+      border-color: #2563eb !important;
+      background-color: #eff6ff !important;
     }
     /* 커스텀 스크롤바 */
-    .custom-scroll::-webkit-scrollbar {
-      width: 7px;
-      height: 7px;
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
     }
-    .custom-scroll::-webkit-scrollbar-track {
-      background: #f1f5f9;
-      border-radius: 8px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb {
+    ::-webkit-scrollbar-thumb {
       background: #cbd5e1;
-      border-radius: 8px;
-    }
-    .custom-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
+      border-radius: 999px;
     }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen py-5 px-3 sm:px-6">
-  <div class="max-w-6xl mx-auto space-y-5">
+<body class="antialiased pb-20">
 
-    <!-- 상단 헤더 -->
-    <header class="bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-900 text-white p-5 sm:p-7 rounded-2xl shadow-lg">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+  <!-- 상단 네비게이션 헤더 -->
+  <header class="bg-[#05141f] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow">
+          AI
+        </div>
         <div>
-          <div class="inline-flex items-center gap-2 text-xs font-bold tracking-wide uppercase bg-white/10 text-amber-300 px-3 py-1 rounded-full mb-2 border border-white/15">
-            <span>60세 · 65세 · 70세 생애 만기 로드맵</span>
-          </div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">
-            생애 만기별(60·65·70세) 은퇴 자산 추세 및 연도별 자산표
+          <h1 class="text-base sm:text-lg font-bold tracking-tight flex flex-wrap items-center gap-2">
+            임직원 계약서 OCR·AI 대차 정산 계산기
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+              계약서 자동인식 · 과세 · 추금계산
+            </span>
           </h1>
-          <p class="text-xs sm:text-sm text-slate-300 mt-1">
-            입력한 연금·퇴직금·채권·추가 자산의 유입과 생활비·부채·세금 차감을 반영해 60·65·70세 순자산을 실시간으로 보여줍니다.
-          </p>
-        </div>
-        <div class="flex flex-col items-start sm:items-end gap-2 self-start sm:self-center">
-          <div class="flex items-center gap-2">
-            <button type="button" onclick="copySummaryReport()"
-              class="px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-bold transition flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
-              </svg>
-              요약 복사
-            </button>
-            <button type="button" onclick="openResetModal()"
-              class="px-3.5 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 text-xs sm:text-sm font-bold transition cursor-pointer">
-              기본값 복원
-            </button>
-          </div>
-          <p class="text-[11px] sm:text-xs text-slate-300">입력값은 이 기기의 브라우저에 자동 저장되며, 다시 열면 불러옵니다.</p>
-        </div>
-      </div>
-    </header>
-
-    <!-- 1. 상단 설정 및 요약 -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- 현재 나이 입력 카드 -->
-      <div class="lg:col-span-4 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-base font-extrabold text-slate-900">현재 나이 입력</h2>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">시작 기준점</span>
-          </div>
-          <div class="flex items-center justify-between gap-3 bg-blue-50/90 border border-blue-200 px-4 py-3.5 rounded-xl">
-            <label for="currentAge" class="font-bold text-blue-950 text-sm sm:text-base">현재 나이 (만)</label>
-            <div class="flex items-center gap-2">
-              <input type="number" id="currentAge" value="50" min="20" max="69" oninput="calculateAll()"
-                class="w-24 text-center text-xl font-extrabold text-blue-800 bg-white border border-blue-300 rounded-xl py-1.5 px-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-              <span class="font-extrabold text-blue-950">세</span>
-            </div>
-          </div>
-        </div>
-        <div class="mt-4">
-          <div class="text-xs font-semibold text-slate-500 mb-2">만기 시점까지 잔여 연수</div>
-          <div id="remainPills" class="flex flex-wrap gap-2"></div>
+          <p class="text-xs text-slate-400">이전차량 & 신규차량 견적서 업로드 → 항목 자동 추출 및 대차 실구입 현금 정산</p>
         </div>
       </div>
 
-      <!-- 70세 최종 요약 카드 -->
-      <div class="lg:col-span-8 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col justify-between">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div class="bg-white/5 border border-amber-400/25 rounded-xl p-4">
-            <div class="text-xs font-semibold text-amber-200/80 flex items-center gap-1.5">
-              <span>▲</span> 70세 최종 자산 합 (+)
-            </div>
-            <div id="heroPlusTotal" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1.5 tracking-tight">
-              0원
-            </div>
-            <div class="text-[11px] text-slate-400 mt-1">60+65+70세 만기 단순 합산</div>
-          </div>
-
-          <div class="bg-white/5 border border-sky-400/25 rounded-xl p-4">
-            <div class="text-xs font-semibold text-sky-200/80 flex items-center gap-1.5">
-              <span>▼</span> 70세 누적 마이너스 (−)
-            </div>
-            <div id="heroMinusTotal" class="text-xl sm:text-2xl font-extrabold text-sky-400 mt-1.5 tracking-tight">
-              -0원
-            </div>
-            <div class="text-[11px] text-slate-400 mt-1">부채 · 생활비 · 세금 차감 합계</div>
-          </div>
-
-          <div class="bg-white/10 border border-emerald-400/35 rounded-xl p-4">
-            <div class="text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
-              <span>●</span> 70세 순자산 (합 − 마이너스)
-            </div>
-            <div id="heroNetTotal" class="text-xl sm:text-2xl font-extrabold text-emerald-400 mt-1.5 tracking-tight">
-              0원
-            </div>
-            <div class="text-[11px] text-slate-300 mt-1">최종 잔여 가용 자산</div>
-          </div>
-        </div>
-
-        <div id="heroBreakdown" class="mt-4 pt-3 border-t border-white/10 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center justify-between gap-2">
-          <span>60세 만기: 0원 + 65세 만기: 0원 + 70세 만기: 0원</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. 연령별 양방향 아치 추세 그래프 -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">연령별 자산 증감 아치 그래프</h2>
-          <p class="text-xs text-slate-500 mt-0.5">차감 아치의 크기는 금액이 아닌 반영 나이까지의 기간으로 표시하고, 아래 막대는 실제 누적 금액을 보여줍니다.</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 sm:gap-4 text-xs font-bold">
-          <span class="inline-flex items-center gap-1.5 text-amber-800"><span class="w-3 h-3 rounded bg-amber-400 inline-block"></span>자산 합 (+)</span>
-          <span class="inline-flex items-center gap-1.5 text-sky-800"><span class="w-3 h-3 rounded bg-sky-400 inline-block"></span>부채·생활비·세금 (−)</span>
-          <span class="inline-flex items-center gap-1.5 text-slate-700"><span class="w-3 h-3 rounded bg-slate-700 inline-block"></span>연령 기준축</span>
-        </div>
-      </div>
-      <div class="w-full overflow-x-auto custom-scroll bg-slate-50 border border-slate-200 rounded-2xl p-2 sm:p-4" role="region" aria-label="연령별 자산 아치 그래프">
-        <svg id="archChart" viewBox="0 0 1000 700" class="w-full min-w-[680px] h-auto block" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="연령 기준축 위아래의 누적 자산·차감 아치와 연령별 막대 그래프"></svg>
-      </div>
-    </section>
-
-    <!-- 3. 현재 나이 ~ 70세 연도별 자산표 -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-        <div>
-          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">현재 나이 ~ 70세 연도별 자산표</h2>
-          <p class="text-xs text-slate-500 mt-0.5">1년 단위로 만기 유입(+), 누적 자산 합(+), 마이너스(−), 순자산을 추적합니다. (60·65·70세 만기 강조)</p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <label for="assetDisplayMode" class="text-xs font-bold text-slate-600">자산합 표시</label>
-          <select id="assetDisplayMode" onchange="changeAssetDisplayMode(this.value)"
-            class="px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
-            <option value="both">만기합 + 누적합</option>
-            <option value="maturity">만기합만</option>
-            <option value="cumulative">누적합만</option>
-          </select>
-          <span id="tableRangeBadge" class="text-xs font-extrabold px-3 py-1.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">50세 ~ 70세</span>
-        </div>
-      </div>
-
-      <div class="max-h-[430px] overflow-y-auto overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
-        <table class="w-full border-collapse text-xs sm:text-sm min-w-[720px]">
-          <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 font-bold border-b-2 border-slate-200">
-            <tr>
-              <th class="py-3 px-3 text-center">나이 (연도)</th>
-              <th id="maturityPlusHeader" class="py-3 px-3 text-right">당해 만기·증가 자산 (+)</th>
-              <th id="cumulativePlusHeader" class="py-3 px-3 text-right">누적 자산 합 (+)</th>
-              <th class="py-3 px-3 text-right">당해 마이너스 (−)</th>
-              <th class="py-3 px-3 text-right">누적 마이너스 (−)</th>
-              <th class="py-3 px-3 text-right">순자산 (자산 합 − 마이너스)</th>
-            </tr>
-          </thead>
-          <tbody id="yearlyTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 4. 3대 핵심 만기 자산 입력 카드 -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-      <!-- 1) 60세 만기 연금 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-extrabold text-slate-900">1. 60세 만기 연금</h3>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700">60세 만기</span>
-          </div>
-          <div class="space-y-3">
-            <div>
-              <label for="pensionCurrent" class="block text-xs font-semibold text-slate-600 mb-1">현재 연금 적립액 (만원)</label>
-              <div class="relative">
-                <input type="number" id="pensionCurrent" value="8000" min="0" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-11 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">만원</span>
-              </div>
-            </div>
-            <div>
-              <label for="pensionAnnual" class="block text-xs font-semibold text-slate-600 mb-1">연간 추가 납입액 (만원/년)</label>
-              <div class="relative">
-                <input type="number" id="pensionAnnual" value="600" min="0" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-11 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">만원</span>
-              </div>
-            </div>
-            <div>
-              <label for="pensionRate" class="block text-xs font-semibold text-slate-600 mb-1">연 기대수익률 (%)</label>
-              <div class="relative">
-                <input type="number" id="pensionRate" value="5.0" step="0.1" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-9 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="mt-5 p-3.5 rounded-xl bg-blue-50/80 border border-blue-100 flex items-center justify-between">
-          <span class="text-xs font-bold text-blue-900">60세 만기 연금 금액</span>
-          <strong id="pensionResult" class="text-base font-extrabold text-blue-800">0원</strong>
-        </div>
-      </div>
-
-      <!-- 2) 65세 정년 퇴직금 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-extrabold text-slate-900">2. 65세 정년 퇴직금</h3>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-teal-50 text-teal-700">65세 만기</span>
-          </div>
-          <div class="space-y-3">
-            <div>
-              <label for="salaryCurrent" class="block text-xs font-semibold text-slate-600 mb-1">현재 세전 연봉 (만원)</label>
-              <div class="relative">
-                <input type="number" id="salaryCurrent" value="12000" min="0" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-11 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">만원</span>
-              </div>
-            </div>
-            <div>
-              <label for="tenureCurrent" class="block text-xs font-semibold text-slate-600 mb-1">현재 근속연수 (년)</label>
-              <div class="relative">
-                <input type="number" id="tenureCurrent" value="20" min="0" step="0.5" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-9 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">년</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-2.5">
-              <div>
-                <label for="salaryGrowth" class="block text-xs font-semibold text-slate-600 mb-1">연봉 상승률 (%)</label>
-                <div class="relative">
-                  <input type="number" id="salaryGrowth" value="3.0" step="0.1" oninput="calculateAll()"
-                    class="w-full py-2 pl-2.5 pr-7 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
-                </div>
-              </div>
-              <div>
-                <label for="sevMultiplier" class="block text-xs font-semibold text-slate-600 mb-1">퇴직금 누진배수</label>
-                <div class="relative">
-                  <input type="number" id="sevMultiplier" value="1.0" step="0.1" min="0.5" oninput="calculateAll()"
-                    class="w-full py-2 pl-2.5 pr-7 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
-                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">배</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="mt-5 p-3.5 rounded-xl bg-teal-50/80 border border-teal-100 flex items-center justify-between">
-          <div>
-            <span class="block text-xs font-bold text-teal-900">65세 예상 퇴직금</span>
-            <span id="sevMetaText" class="text-[11px] text-teal-700">총 근속 35년 기준</span>
-          </div>
-          <strong id="severanceResult" class="text-base font-extrabold text-teal-800">0원</strong>
-        </div>
-      </div>
-
-      <!-- 3) 70세 만기 채권 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <h3 class="text-base font-extrabold text-slate-900">3. 70세 만기 채권 (국채 20년)</h3>
-            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">70세 만기</span>
-          </div>
-          <div class="space-y-3">
-            <div>
-              <label for="bondPrincipal" class="block text-xs font-semibold text-slate-600 mb-1">채권 매수 원금 (만원)</label>
-              <div class="relative">
-                <input type="number" id="bondPrincipal" value="19000" min="0" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-11 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">만원</span>
-              </div>
-            </div>
-            <div>
-              <label for="bondRate" class="block text-xs font-semibold text-slate-600 mb-1">적용 연 복리 금리 (%)</label>
-              <div class="relative">
-                <input type="number" id="bondRate" value="4.95" step="0.01" oninput="calculateAll()"
-                  class="w-full py-2 pl-3 pr-9 border border-slate-300 rounded-xl text-right font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
-                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">%</span>
-              </div>
-            </div>
-            <div>
-              <label for="bondPeriodMode" class="block text-xs font-semibold text-slate-600 mb-1">잔여 만기 적용 기준</label>
-              <select id="bondPeriodMode" onchange="calculateAll()"
-                class="w-full py-2.5 px-3 border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="to70">현재 나이 → 70세까지 잔여기간 복리</option>
-                <option value="fixed20">20년 만기 전체 복리 적용</option>
-              </select>
-            </div>
-          </div>
-        </div>
-        <div class="mt-5 p-3.5 rounded-xl bg-amber-50/80 border border-amber-100 flex items-center justify-between">
-          <div>
-            <span class="block text-xs font-bold text-amber-900">70세 만기 채권 금액</span>
-            <span id="bondMetaText" class="text-[11px] text-amber-700">20년 연복리 적용</span>
-          </div>
-          <strong id="bondResult" class="text-base font-extrabold text-amber-800">0원</strong>
-        </div>
-      </div>
-    </section>
-
-    <!-- 핵심 자산 5년 단위 비교 -->
-    <section class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-      <div class="mb-4">
-        <h2 class="text-base sm:text-lg font-extrabold text-slate-900">핵심 자산 5년 단위 예상 비교</h2>
-        <p class="text-xs text-slate-500 mt-0.5">50·55·60·65·70세 기준으로 비교합니다. 연금은 60세, 퇴직금은 65세, 채권은 70세 만기 이후 금액이 더 늘지 않습니다.</p>
-      </div>
-      <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
-        <table class="w-full border-collapse text-xs sm:text-sm min-w-[640px]">
-          <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-            <tr>
-              <th class="py-3 px-3 text-center">나이</th>
-              <th class="py-3 px-3 text-right">연금 예상액</th>
-              <th class="py-3 px-3 text-right">퇴직금 예상액</th>
-              <th class="py-3 px-3 text-right">채권 예상액</th>
-              <th class="py-3 px-3 text-right">3개 자산 합계</th>
-            </tr>
-          </thead>
-          <tbody id="ageScenarioBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- 5. 추가 자산(+) 및 자산 마이너스(-) 관리 테이블 -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-      <!-- 추가 자산 (+) 테이블 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-              <span class="text-amber-500">▲</span> 추가 자산 항목 (+ 위쪽 그래프)
-            </h3>
-            <p class="text-xs text-slate-500 mt-0.5">만기 연령 시점의 복리 평가액이 자산 증가 영역에 반영됩니다.</p>
-          </div>
-          <button type="button" onclick="addPlusRow()"
-            class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold transition shadow-sm shrink-0 cursor-pointer">
-            + 자산 추가
-          </button>
-        </div>
-
-        <div class="overflow-x-auto custom-scroll">
-          <table class="w-full border-collapse text-xs sm:text-sm min-w-[460px]">
-            <thead>
-              <tr class="bg-amber-50/70 text-slate-700 font-bold border-b border-amber-200">
-                <th class="py-2.5 px-2 text-left w-[28%]">자산명</th>
-                <th class="py-2.5 px-2 text-left w-[21%]">만기 나이 (1년 단위)</th>
-                <th class="py-2.5 px-2 text-right w-[21%]">원금(만원)</th>
-                <th class="py-2.5 px-2 text-right w-[16%]">수익률%</th>
-                <th class="py-2.5 px-2 text-center w-[14%]">삭제</th>
-              </tr>
-            </thead>
-            <tbody id="plusTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-        <div id="plusFooterSum" class="mt-3 pt-3 border-t border-slate-100 text-right text-xs font-bold text-amber-800">
-          추가 자산 만기 평가 합계: 0원
-        </div>
-      </div>
-
-      <!-- 자산 마이너스 (-) 테이블 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
-              <span class="text-sky-500">▼</span> 자산 마이너스 항목 (− 아래쪽 그래프)
-            </h3>
-            <p class="text-xs text-slate-500 mt-0.5">부채 상환, 은퇴 생활비, 세금 등 차감 영역에 반영됩니다.</p>
-          </div>
-          <button type="button" onclick="addMinusRow()"
-            class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition shadow-sm shrink-0 cursor-pointer">
-            + 마이너스 추가
-          </button>
-        </div>
-
-        <div class="overflow-x-auto custom-scroll">
-          <table class="w-full border-collapse text-xs sm:text-sm min-w-[440px]">
-            <thead>
-              <tr class="bg-sky-50/80 text-slate-700 font-bold border-b border-sky-200">
-                <th class="py-2.5 px-2 text-left w-[36%]">항목명 (부채·지출·세금)</th>
-                <th class="py-2.5 px-2 text-left w-[24%]">반영 나이 (1년 단위)</th>
-                <th class="py-2.5 px-2 text-right w-[26%]">금액 (만원)</th>
-                <th class="py-2.5 px-2 text-center w-[14%]">삭제</th>
-              </tr>
-            </thead>
-            <tbody id="minusTableBody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-        <div id="minusFooterSum" class="mt-3 pt-3 border-t border-slate-100 text-right text-xs font-bold text-sky-800">
-          누적 마이너스 차감 합계: -0원
-        </div>
-      </div>
-    </section>
-
-  </div>
-
-  <!-- Toast 알림 -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity duration-200">
-    알림
-  </div>
-
-  <!-- 초기화 확인 모달 -->
-  <div id="resetModal" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
-      <h4 class="text-base font-extrabold text-slate-900 mb-1.5">기본값으로 복원하시겠습니까?</h4>
-      <p class="text-xs sm:text-sm text-slate-600 mb-5">저장된 현재 나이, 3대 자산 입력값, 추가 자산(+) 및 마이너스(−) 항목이 초기 기본값으로 되돌아갑니다.</p>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold cursor-pointer">취소</button>
-        <button type="button" onclick="confirmReset()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold cursor-pointer">복원 실행</button>
+      <!-- 상단 빠른 액션 버튼 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" onclick="loadSorentoExample()"
+          class="px-3 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
+          🚙 쏘렌토 견적서 예제 불러오기
+        </button>
+        <button type="button" onclick="resetAll()"
+          class="px-3 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          ↺ 초기화
+        </button>
+        <button type="button" onclick="copySettlementSummary()"
+          class="px-3 py-2 text-xs font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
+          📋 정산결과 복사 (밴드/카톡)
+        </button>
       </div>
     </div>
+  </header>
+
+  <!-- 토스트 알림 -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 text-white text-xs sm:text-sm font-medium px-5 py-3 rounded-full shadow-2xl border border-slate-700 transition-all">
+    알림 메시지
   </div>
 
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 상단 핵심 요약 배너 (최종 필요 현금 대시보드) -->
+    <section class="bg-gradient-to-br from-[#002c5f] via-[#073873] to-[#05141f] text-white rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
+      <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-blue-400/10 blur-2xl pointer-events-none"></div>
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+        <div class="space-y-2">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-blue-200 text-xs font-semibold">
+            <span>💰 대차 최종 정산 요약 (신규차 총비용 - 이전차 매각가)</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+            최종 필요 현금(추금): <span id="bannerNetCash" class="text-amber-300">983.0만 원</span>
+          </h2>
+          <p id="bannerSubText" class="text-xs sm:text-sm text-blue-100/80">
+            신차 총 구입비용 4,083.0만 원(세금·부대비용 포함) - 이전차 매각가 3,100.0만 원 기준
+          </p>
+        </div>
+
+        <!-- 3단 요약 카드 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full lg:w-auto lg:min-w-[540px]">
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+            <div class="text-xs text-blue-200 font-medium">① 신규차 총 구입비용</div>
+            <div id="bannerNewTotal" class="text-lg sm:text-xl font-bold mt-1">4,083.0만 원</div>
+            <div id="bannerNewDetail" class="text-[11px] text-blue-200/75 mt-0.5">할인가 + 소득세 + 취등록세</div>
+          </div>
+          <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+            <div class="text-xs text-emerald-300 font-medium">② 이전차 매각 회수금</div>
+            <div id="bannerOldSell" class="text-lg sm:text-xl font-bold text-emerald-300 mt-1">- 3,100.0만 원</div>
+            <div id="bannerOldDefense" class="text-[11px] text-emerald-200/80 mt-0.5">사원할인 감가방어 +1,340만 원</div>
+          </div>
+          <div class="bg-amber-400/20 backdrop-blur-md border border-amber-300/40 rounded-2xl p-4">
+            <div class="text-xs text-amber-200 font-semibold">③ 실제 추가 필요 현금</div>
+            <div id="bannerDiffCard" class="text-lg sm:text-xl font-extrabold text-amber-300 mt-1">983.0만 원</div>
+            <div id="bannerDiffWon" class="text-[11px] text-amber-100/85 mt-0.5">9,830,000원</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 0: 계약서/견적서 업로드 및 AI·OCR 자동 분석 섹션 -->
+    <section class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-200/80">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">STEP 0 · 자동 스캔</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-900">계약서 / 견적서 이미지 업로드 자동 인식</h3>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">
+            현대·기아 차량 견적서(캡처/사진)를 올리면 <strong>차량기본가격, 옵션가격, 총 할인금액, 판매가격, 취득세, 부대비용</strong>을 자동 추출합니다.
+          </p>
+        </div>
+
+        <!-- 분석 엔진 선택 및 Gemini API 키 옵션 -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+          <div class="flex items-center gap-1.5">
+            <label class="text-xs font-bold text-slate-700 whitespace-nowrap pl-1">분석 엔진:</label>
+            <select id="analysisEngine" onchange="toggleApiKeyBox()"
+              class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600">
+              <option value="gemini">✨ Gemini AI 정밀 추출 (추천)</option>
+              <option value="ocr">🔍 브라우저 내장 OCR (Tesseract.js)</option>
+            </select>
+          </div>
+          <div id="apiKeyContainer" class="flex items-center gap-1.5">
+            <input type="password" id="geminiApiKey" placeholder="Gemini API Key (선택/미입력시 자동연동)"
+              class="bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 w-full sm:w-52 focus:outline-none focus:border-blue-600" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 좌우 2개 업로드 존 (이전 차량 계약서 / 신규 차량 계약서) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
+        
+        <!-- 1. 이전 차량 계약서 업로드 -->
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/60 transition relative flex flex-col justify-between"
+          id="dropzone-old"
+          ondragover="handleDragOver(event, 'old')"
+          ondragleave="handleDragLeave(event, 'old')"
+          ondrop="handleDrop(event, 'old')">
+          
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                이전 차량 계약서 / 견적서 (보유중고차)
+              </span>
+              <span id="status-old" class="text-[11px] font-semibold text-slate-400">대기 중</span>
+            </div>
+
+            <!-- 업로드 안내 또는 미리보기 -->
+            <div id="empty-old" onclick="document.getElementById('file-old').click()"
+              class="cursor-pointer py-7 px-4 text-center rounded-xl hover:bg-white/80 transition">
+              <div class="text-3xl mb-2">📄</div>
+              <p class="text-xs sm:text-sm font-bold text-slate-700">클릭하거나 견적서 이미지를 드래그하세요</p>
+              <p class="text-[11px] text-slate-400 mt-1">JPG, PNG, WEBP 지원 (정상가·사원할인가 자동인식)</p>
+            </div>
+
+            <div id="preview-wrap-old" class="hidden space-y-3">
+              <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white max-h-52 flex items-center justify-center">
+                <img id="preview-img-old" src="" alt="이전 차량 계약서 미리보기" class="max-h-52 w-auto object-contain" />
+                <button type="button" onclick="clearUpload('old')"
+                  class="absolute top-2 right-2 bg-slate-900/75 hover:bg-rose-600 text-white text-xs px-2.5 py-1 rounded-lg transition">
+                  삭제
+                </button>
+              </div>
+              <!-- 인식된 텍스트/결과 요약 -->
+              <div id="parsed-info-old" class="text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-600">
+                이미지가 업로드되었습니다. 분석 버튼을 눌러주세요.
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
+            <input type="file" id="file-old" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'old')" />
+            <button type="button" onclick="document.getElementById('file-old').click()"
+              class="px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
+              📁 파일 선택
+            </button>
+            <button type="button" id="btn-analyze-old" onclick="analyzeContract('old')" disabled
+              class="flex-1 py-2 px-3 text-xs font-bold rounded-xl bg-emerald-600 disabled:bg-slate-300 hover:bg-emerald-500 text-white transition shadow-sm">
+              ✨ 이전차 계약서 자동 분석
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. 신규 차량 계약서 업로드 -->
+        <div class="border-2 border-dashed border-slate-300 rounded-2xl p-4 bg-slate-50/60 transition relative flex flex-col justify-between"
+          id="dropzone-new"
+          ondragover="handleDragOver(event, 'new')"
+          ondragleave="handleDragLeave(event, 'new')"
+          ondrop="handleDrop(event, 'new')">
+          
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+                신규 차량 계약서 / 견적서 (구매예정 신차)
+              </span>
+              <span id="status-new" class="text-[11px] font-semibold text-slate-400">대기 중</span>
+            </div>
+
+            <div id="empty-new" onclick="document.getElementById('file-new').click()"
+              class="cursor-pointer py-7 px-4 text-center rounded-xl hover:bg-white/80 transition">
+              <div class="text-3xl mb-2">📑</div>
+              <p class="text-xs sm:text-sm font-bold text-slate-700">클릭하거나 신차 견적서 이미지를 드래그하세요</p>
+              <p class="text-[11px] text-slate-400 mt-1">정상가·할인가·취득세·등록부대비용 자동 파싱</p>
+            </div>
+
+            <div id="preview-wrap-new" class="hidden space-y-3">
+              <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-white max-h-52 flex items-center justify-center">
+                <img id="preview-img-new" src="" alt="신규 차량 계약서 미리보기" class="max-h-52 w-auto object-contain" />
+                <button type="button" onclick="clearUpload('new')"
+                  class="absolute top-2 right-2 bg-slate-900/75 hover:bg-rose-600 text-white text-xs px-2.5 py-1 rounded-lg transition">
+                  삭제
+                </button>
+              </div>
+              <div id="parsed-info-new" class="text-xs bg-white border border-slate-200 rounded-xl p-3 text-slate-600">
+                이미지가 업로드되었습니다. 분석 버튼을 눌러주세요.
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-3 border-t border-slate-200/70 flex items-center justify-between gap-2">
+            <input type="file" id="file-new" accept="image/*" class="hidden" onchange="handleFileSelect(event, 'new')" />
+            <button type="button" onclick="document.getElementById('file-new').click()"
+              class="px-3 py-2 text-xs font-semibold rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 transition">
+              📁 파일 선택
+            </button>
+            <button type="button" id="btn-analyze-new" onclick="analyzeContract('new')" disabled
+              class="flex-1 py-2 px-3 text-xs font-bold rounded-xl bg-blue-600 disabled:bg-slate-300 hover:bg-blue-500 text-white transition shadow-sm">
+              ✨ 신규차 계약서 자동 분석
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- OCR 진행 상태 바 (Tesseract 실행 시 표시) -->
+      <div id="ocrProgressWrap" class="hidden mt-4 bg-blue-50 border border-blue-200 rounded-2xl p-3.5">
+        <div class="flex justify-between items-center text-xs font-bold text-blue-800 mb-1.5">
+          <span id="ocrProgressText">한글 OCR 엔진 초기화 및 텍스트 인식 중...</span>
+          <span id="ocrProgressPct">0%</span>
+        </div>
+        <div class="w-full bg-blue-200/70 h-2 rounded-full overflow-hidden">
+          <div id="ocrProgressBar" class="bg-blue-600 h-full rounded-full transition-all duration-200" style="width: 0%;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 메인 2컬럼 계산기 & 최종 정산 영수증 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- 좌측 7컬럼: 1단계(이전차), 2단계(신규차 & 임직원할인 과세 & 취등록세) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- [1단계] 보유 중고차(이전차) 감가 분석 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white font-bold flex items-center justify-center text-sm">1</span>
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">보유 중고차 (이전차) 감가 및 매각 분석</h3>
+                <p class="text-xs text-slate-500">정상가와 사원할인가 대비 현재 중고차 매각 시세를 비교합니다.</p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600">단위: 원</span>
+          </div>
+
+          <!-- 세부 구성 (기본가 + 옵션가 자동합산 보조) -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">정상 출고가 (차량+옵션)</label>
+              <input type="text" id="oldNormalWon" value="45,000,000" oninput="handleCurrencyInput(this); calculateAll()"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
+              <p id="oldNormalManLabel" class="text-[11px] text-slate-400 text-right mt-1">4,500.0만 원</p>
+            </div>
+
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">기존 사원할인 구매가</label>
+              <input type="text" id="oldEmpWon" value="31,600,000" oninput="handleCurrencyInput(this); calculateAll()"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-blue-700 focus:outline-none focus:border-blue-600 text-sm">
+              <p id="oldEmpManLabel" class="text-[11px] text-blue-500 text-right mt-1">3,160.0만 원</p>
+            </div>
+
+            <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200">
+              <label class="block text-xs font-bold text-emerald-800 mb-1">현재 중고 매각 시세</label>
+              <input type="text" id="oldMarketWon" value="31,000,000" oninput="handleCurrencyInput(this); calculateAll()"
+                class="w-full bg-white border border-emerald-400 rounded-xl px-3 py-2 text-right font-extrabold text-emerald-700 focus:outline-none focus:border-emerald-600 text-sm">
+              <p id="oldMarketManLabel" class="text-[11px] text-emerald-700 text-right mt-1 font-semibold">3,100.0만 원</p>
+            </div>
+          </div>
+
+          <!-- 감가상각 비교 결과 박스 -->
+          <div class="mt-4 bg-slate-50 rounded-2xl p-4 border border-slate-200/70 grid grid-cols-1 sm:grid-cols-3 gap-3 text-center sm:text-left">
+            <div>
+              <span class="text-xs text-slate-500 block">정상가 대비 감가액</span>
+              <span id="resOldNormalDep" class="text-sm font-bold text-rose-600">-1,400.0만 원 (-31.1%)</span>
+            </div>
+            <div>
+              <span class="text-xs text-slate-500 block">사원할인가 대비 실감가</span>
+              <span id="resOldEmpDep" class="text-sm font-bold text-slate-800">-60.0만 원 (-1.9%)</span>
+            </div>
+            <div class="sm:text-right">
+              <span class="text-xs text-blue-600 font-semibold block">🛡️ 사원할인 감가 방어액</span>
+              <span id="resOldDefense" class="text-sm font-extrabold text-blue-700">+1,340.0만 원</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- [2단계] 신규 차량 구매, 임직원 할인 과세 & 취등록세 -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-slate-200/80">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-xl bg-blue-600 text-white font-bold flex items-center justify-center text-sm">2</span>
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">신규 차량 구매가 · 임직원 과세 · 취등록세</h3>
+                <p class="text-xs text-slate-500">계약서 추출 데이터 또는 직접 입력값으로 총 구입비용을 산출합니다.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 차량가격 / 옵션가 / 할인가 입력 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-4">
+            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/70">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">신차 정상 출고가 (차량기본+옵션)</label>
+              <input type="text" id="newNormalWon" value="48,000,000" oninput="handleCurrencyInput(this); calculateAll()"
+                class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
+              <div class="flex justify-between items-center mt-1 text-[11px] text-slate-400">
+                <span id="newNormalBreakdown">기본+옵션 합계</span>
+                <span id="newNormalManLabel">4,800.0만 원</span>
+              </div>
+            </div>
+
+            <div class="bg-blue-50/70 p-3.5 rounded-2xl border border-blue-200">
+              <div class="flex justify-between items-center mb-1">
+                <label class="text-xs font-bold text-blue-900">사원할인 적용 차량 판매가</label>
+                <span id="newDiscountRateBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-600 text-white">20.8% 할인</span>
+              </div>
+              <input type="text" id="newDiscountedWon" value="38,000,000" oninput="handleCurrencyInput(this); calculateAll()"
+                class="w-full bg-white border border-blue-400 rounded-xl px-3 py-2 text-right font-extrabold text-blue-700 focus:outline-none focus:border-blue-600 text-sm">
+              <div class="flex justify-between items-center mt-1 text-[11px] text-blue-700 font-medium">
+                <span id="newDiscountAmtLabel">할인액: -1,000.0만 원</span>
+                <span id="newDiscountedManLabel">3,800.0만 원</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 임직원 자사할인 근로소득세 계산 영역 -->
+          <div class="bg-amber-50/70 border border-amber-200/80 rounded-2xl p-4 mb-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-800">🧾 임직원 자사할인 근로소득세 (비과세 한도 초과분)</h4>
+                <p class="text-[11px] text-slate-500">비과세 한도 = MAX(정상출고가 × 20%, 연 240만 원)</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-semibold text-slate-700 whitespace-nowrap">본인 세율:</label>
+                <select id="taxBracket" onchange="calculateAll()"
+                  class="bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-blue-600">
+                  <option value="0.066">6.6% (6%+지방세)</option>
+                  <option value="0.165">16.5% (15%+지방세)</option>
+                  <option value="0.264" selected>26.4% (24%+지방세)</option>
+                  <option value="0.385">38.5% (35%+지방세)</option>
+                  <option value="0.418">41.8% (38%+지방세)</option>
+                  <option value="0.425">42.5% (고소득 구간)</option>
+                  <option value="0.440">44.0% (40%+지방세)</option>
+                  <option value="0.462">46.2% (42%+지방세)</option>
+                  <option value="0.495">49.5% (45%+지방세)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs bg-white/80 rounded-xl p-3 border border-amber-200/60">
+              <div>
+                <span class="text-[11px] text-slate-500 block">비과세 한도액</span>
+                <span id="resExemptLimit" class="font-bold text-emerald-700">960.0만 원</span>
+              </div>
+              <div>
+                <span class="text-[11px] text-slate-500 block">과세 대상 초과분</span>
+                <span id="resTaxableExcess" class="font-bold text-amber-800">40.0만 원</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-500 block">원천징수 예상 세금</span>
+                <span id="resEmpIncomeTax" class="font-extrabold text-rose-600">+ 105,600원</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 취등록세 및 등록 부대비용 영역 -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <h4 class="text-xs sm:text-sm font-bold text-slate-800">🏛️ 취등록세 및 등록 부대비용</h4>
+                <label class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 cursor-pointer bg-blue-100/70 px-2 py-0.5 rounded-lg">
+                  <input type="checkbox" id="autoRegTaxToggle" checked onchange="calculateAll()" class="rounded text-blue-600">
+                  자동 계산 (할인가÷1.1×세율)
+                </label>
+              </div>
+              <select id="carCategory" onchange="calculateAll()"
+                class="bg-white border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold text-slate-700">
+                <option value="normal">일반 승용차 (7%)</option>
+                <option value="hev">하이브리드 (7% - 40만 감면)</option>
+                <option value="ev">전기/수소차 (7% - 140만 감면)</option>
+                <option value="compact">경차 (4% - 75만 감면)</option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">취득세 (계약서 추출 또는 자동산출)</label>
+                <input type="text" id="acqTaxWon" value="2,418,180" oninput="onManualRegTaxInput(this)"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">공채할인 · 번호판 · 인지대 등 부대비용</label>
+                <input type="text" id="miscRegWon" value="100,000" oninput="handleCurrencyInput(this); calculateAll()"
+                  class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-right font-bold text-slate-800 focus:outline-none focus:border-blue-600 text-sm">
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- 우측 5컬럼: [3단계] 대차 최종 정산 영수증 (Sticky) -->
+      <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-24">
+        <div class="bg-white rounded-3xl p-6 card-shadow border-2 border-[#002c5f]/15">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-4 mb-4">
+            <div>
+              <span class="text-[11px] font-bold tracking-wider uppercase text-blue-600">STEP 3 · FINAL SETTLEMENT</span>
+              <h3 class="text-xl font-extrabold text-slate-900">대차 최종 필요 현금 정산서</h3>
+            </div>
+            <span class="w-10 h-10 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold text-lg">
+              🧾
+            </span>
+          </div>
+
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-500">신규차 정상 출고가</span>
+              <span id="recNewNormal" class="text-slate-400 line-through">48,000,000원</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-700 font-semibold">① 사원할인 적용 차량가</span>
+              <span id="recNewDiscounted" class="font-bold text-slate-900">38,000,000원</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600">② 임직원 할인 근로소득세</span>
+              <span id="recEmpTax" class="font-semibold text-rose-600">+ 105,600원</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600">③ 취등록세 및 부대비용 계</span>
+              <span id="recRegTotal" class="font-semibold text-slate-800">+ 2,518,180원</span>
+            </div>
+
+            <!-- 소계: 신규차 과세포함 총 구입비용 -->
+            <div class="bg-slate-100 rounded-2xl p-3.5 my-2 flex justify-between items-center">
+              <div>
+                <span class="text-xs font-bold text-slate-800 block">신규차 총 구입비용 (과세포함)</span>
+                <span id="recNewTotalMan" class="text-[11px] text-blue-700 font-semibold">약 4,062.4만 원</span>
+              </div>
+              <span id="recNewTotalWon" class="text-base sm:text-lg font-extrabold text-blue-800">40,623,780원</span>
+            </div>
+
+            <!-- 차감: 이전 차량 매각 금액 -->
+            <div class="flex justify-between items-center pt-1">
+              <div>
+                <span class="text-emerald-700 font-bold block">- 이전 차량 매각 예상가</span>
+                <span id="recOldInfo" class="text-[11px] text-emerald-600">구매 3,160만 → 매각 3,100만</span>
+              </div>
+              <span id="recOldSellWon" class="text-base font-extrabold text-emerald-600">- 31,000,000원</span>
+            </div>
+
+            <!-- 최종 결과: 실제 추가 필요 현금 -->
+            <div class="border-t-2 border-dashed border-slate-300 pt-4 mt-4">
+              <div class="bg-[#002c5f] text-white rounded-2xl p-4 shadow-md">
+                <div class="flex justify-between items-center">
+                  <span class="text-xs font-semibold text-blue-200">최종 추가 필요 현금 (추금)</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded bg-white/15 text-amber-300 font-semibold">총구입비 - 매각가</span>
+                </div>
+                <div class="flex items-baseline justify-between mt-2">
+                  <span id="recFormulaText" class="text-xs text-blue-200">4,062만 - 3,100만</span>
+                  <div class="text-right">
+                    <span id="recFinalMan" class="text-2xl sm:text-3xl font-extrabold text-amber-300">962.4만 원</span>
+                    <span id="recFinalWon" class="block text-xs text-blue-100/85 mt-0.5">9,623,780원</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 인식 로그 디버그 토글 (OCR 원문 확인용) -->
+          <div class="mt-5 pt-4 border-t border-slate-100">
+            <button type="button" onclick="toggleRawTextLog()"
+              class="w-full text-left text-xs font-semibold text-slate-500 hover:text-slate-800 flex items-center justify-between">
+              <span>🔍 계약서 인식 원문 / 추출 내역 보기</span>
+              <span id="rawLogArrow">▼</span>
+            </button>
+            <pre id="rawTextLog" class="hidden mt-2 p-3 bg-slate-900 text-emerald-300 rounded-xl text-[11px] overflow-x-auto max-h-44 whitespace-pre-wrap leading-relaxed">아직 분석된 계약서 로그가 없습니다.</pre>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
   <script>
-    const STORAGE_KEY = 'retirement_arch_trend_table_v2';
+    // 업로드된 이미지 데이터 저장소
+    const uploadedFiles = {
+      old: { file: null, base64: null, mimeType: null },
+      new: { file: null, base64: null, mimeType: null }
+    };
 
-    const DEFAULT_PLUS_ASSETS = [
-      { name: 'DC S&P500 ETF', targetAge: 65, principal: 15000, rate: 8.0 },
-      { name: 'ELB / 예적금', targetAge: 60, principal: 5000, rate: 3.5 }
-    ];
-
-    const DEFAULT_MINUS_ITEMS = [
-      { name: '대출 상환 / 목돈 지출', targetAge: 60, amount: 5000 },
-      { name: '은퇴 초기 생활비·세금', targetAge: 65, amount: 9000 },
-      { name: '65~70세 노후 생활비', targetAge: 70, amount: 12000 }
-    ];
-
-    let plusAssets = JSON.parse(JSON.stringify(DEFAULT_PLUS_ASSETS));
-    let minusItems = JSON.parse(JSON.stringify(DEFAULT_MINUS_ITEMS));
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('opacity-0');
-      el.classList.add('opacity-100');
-      clearTimeout(window.__toastTimer);
-      window.__toastTimer = setTimeout(() => {
-        el.classList.remove('opacity-100');
-        el.classList.add('opacity-0');
-      }, 2200);
+    // 토스트 메시지 표시
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
     }
 
-    function escapeHtml(str) {
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-
-    function renderAgeOptions(selectedAge, labelSuffix) {
-      return Array.from({ length: 51 }, (_, i) => i + 20).map(age =>
-        `<option value="${age}" ${Number(selectedAge) === age ? 'selected' : ''}>${age}세 ${labelSuffix}</option>`
-      ).join('');
-    }
-
-    function formatManwon(manwon, shortMode = false) {
-      const sign = manwon < 0 ? '-' : '';
-      const absMan = Math.round(Math.abs(manwon));
-      if (absMan === 0) return '0원';
-      const eok = Math.floor(absMan / 10000);
-      const man = absMan % 10000;
-
-      if (shortMode) {
-        if (eok > 0) return `${sign}${(absMan / 10000).toFixed(1)}억`;
-        return `${sign}${man.toLocaleString('ko-KR')}만`;
+    // API 키 입력란 토글
+    function toggleApiKeyBox() {
+      const engine = document.getElementById('analysisEngine').value;
+      const box = document.getElementById('apiKeyContainer');
+      if (engine === 'gemini') {
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
       }
-      if (eok > 0 && man > 0) return `${sign}${eok.toLocaleString('ko-KR')}억 ${man.toLocaleString('ko-KR')}만원`;
-      if (eok > 0) return `${sign}${eok.toLocaleString('ko-KR')}억원`;
-      return `${sign}${man.toLocaleString('ko-KR')}만원`;
     }
 
-    function renderTables() {
-      const pBody = document.getElementById('plusTableBody');
-      pBody.innerHTML = '';
-      plusAssets.forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-amber-50/30 transition';
-        tr.innerHTML = `
-          <td class="py-2 px-2">
-            <input type="text" value="${escapeHtml(item.name)}" placeholder="자산명"
-              oninput="updatePlus(${idx}, 'name', this.value)"
-              class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-400" />
-          </td>
-          <td class="py-2 px-2">
-            <select onchange="updatePlus(${idx}, 'targetAge', Number(this.value))"
-              class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-amber-400">
-              ${renderAgeOptions(item.targetAge, '만기')}
-            </select>
-          </td>
-          <td class="py-2 px-2">
-            <input type="number" value="${item.principal}" min="0"
-              oninput="updatePlus(${idx}, 'principal', Number(this.value))"
-              class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-right text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
-          </td>
-          <td class="py-2 px-2">
-            <input type="number" value="${item.rate}" step="0.1"
-              oninput="updatePlus(${idx}, 'rate', Number(this.value))"
-              class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-right text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
-          </td>
-          <td class="py-2 px-2 text-center">
-            <button type="button" onclick="removePlus(${idx})"
-              class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
-              삭제
-            </button>
-          </td>
-        `;
-        pBody.appendChild(tr);
-      });
-
-      const mBody = document.getElementById('minusTableBody');
-      mBody.innerHTML = '';
-      minusItems.forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-sky-50/30 transition';
-        tr.innerHTML = `
-          <td class="py-2 px-2">
-            <input type="text" value="${escapeHtml(item.name)}" placeholder="지출·부채명"
-              oninput="updateMinus(${idx}, 'name', this.value)"
-              class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-400" />
-          </td>
-          <td class="py-2 px-2">
-            <select onchange="updateMinus(${idx}, 'targetAge', Number(this.value))"
-              class="w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-sky-400">
-              ${renderAgeOptions(item.targetAge, '반영')}
-            </select>
-          </td>
-          <td class="py-2 px-2">
-            <input type="number" value="${item.amount}" min="0"
-              oninput="updateMinus(${idx}, 'amount', Number(this.value))"
-              class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-right text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-sky-400" />
-          </td>
-          <td class="py-2 px-2 text-center">
-            <button type="button" onclick="removeMinus(${idx})"
-              class="px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition cursor-pointer">
-              삭제
-            </button>
-          </td>
-        `;
-        mBody.appendChild(tr);
-      });
+    // 원문 로그 토글
+    function toggleRawTextLog() {
+      const log = document.getElementById('rawTextLog');
+      const arrow = document.getElementById('rawLogArrow');
+      log.classList.toggle('hidden');
+      arrow.textContent = log.classList.contains('hidden') ? '▼' : '▲';
     }
 
-    function updatePlus(idx, key, val) { plusAssets[idx][key] = val; calculateAll(); }
-    function addPlusRow() {
-      plusAssets.push({ name: '추가 자산', targetAge: 65, principal: 3000, rate: 5.0 });
-      renderTables();
-      calculateAll();
-      showToast('추가 자산 항목이 등록되었습니다.');
-    }
-    function removePlus(idx) {
-      plusAssets.splice(idx, 1);
-      renderTables();
-      calculateAll();
-      showToast('추가 자산 항목이 삭제되었습니다.');
+    // 드래그 앤 드롭 핸들러
+    function handleDragOver(e, target) {
+      e.preventDefault();
+      document.getElementById(`dropzone-${target}`).classList.add('dropzone-active');
     }
 
-    function updateMinus(idx, key, val) { minusItems[idx][key] = val; calculateAll(); }
-    function addMinusRow() {
-      minusItems.push({ name: '추가 지출/부채', targetAge: 65, amount: 3000 });
-      renderTables();
-      calculateAll();
-      showToast('마이너스 항목이 등록되었습니다.');
-    }
-    function removeMinus(idx) {
-      minusItems.splice(idx, 1);
-      renderTables();
-      calculateAll();
-      showToast('마이너스 항목이 삭제되었습니다.');
+    function handleDragLeave(e, target) {
+      e.preventDefault();
+      document.getElementById(`dropzone-${target}`).classList.remove('dropzone-active');
     }
 
-    function calculateAll() {
-      const rawAge = Number(document.getElementById('currentAge').value);
-      const currentAge = Math.max(20, Math.min(69, isNaN(rawAge) ? 50 : rawAge));
-      const currentYear = new Date().getFullYear();
+    function handleDrop(e, target) {
+      e.preventDefault();
+      document.getElementById(`dropzone-${target}`).classList.remove('dropzone-active');
+      const files = e.dataTransfer.files;
+      if (files && files.length > 0) {
+        processSelectedFile(files[0], target);
+      }
+    }
 
-      const yrsTo60 = Math.max(0, 60 - currentAge);
-      const yrsTo65 = Math.max(0, 65 - currentAge);
-      const yrsTo70 = Math.max(0, 70 - currentAge);
+    function handleFileSelect(e, target) {
+      const files = e.target.files;
+      if (files && files.length > 0) {
+        processSelectedFile(files[0], target);
+      }
+    }
 
-      document.getElementById('remainPills').innerHTML = `
-        <span class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-100">60세까지 ${yrsTo60}년</span>
-        <span class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-teal-50 text-teal-700 border border-teal-100">65세까지 ${yrsTo65}년</span>
-        <span class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-100">70세까지 ${yrsTo70}년</span>
-      `;
-      document.getElementById('tableRangeBadge').textContent = `${currentAge}세 ~ 70세 (${yrsTo70 + 1}개년)`;
-
-      // 1. 60세 만기 연금 (거치 복리 + 연말 적립 복리)
-      const pCur = Number(document.getElementById('pensionCurrent').value) || 0;
-      const pAnn = Number(document.getElementById('pensionAnnual').value) || 0;
-      const pRate = (Number(document.getElementById('pensionRate').value) || 0) / 100;
-      let pension60 = pCur * Math.pow(1 + pRate, yrsTo60);
-      if (yrsTo60 > 0) {
-        pension60 += pRate === 0 ? pAnn * yrsTo60 : pAnn * ((Math.pow(1 + pRate, yrsTo60) - 1) / pRate);
+    // 파일 읽기 및 미리보기 렌더링
+    function processSelectedFile(file, target) {
+      if (!file.type.startsWith('image/')) {
+        showToast('⚠️ 이미지 파일(JPG, PNG, WEBP)만 업로드할 수 있습니다.');
+        return;
       }
 
-      // 2. 65세 정년 퇴직금
-      const sCur = Number(document.getElementById('salaryCurrent').value) || 0;
-      const tCur = Number(document.getElementById('tenureCurrent').value) || 0;
-      const sGrowth = (Number(document.getElementById('salaryGrowth').value) || 0) / 100;
-      const sevMult = Number(document.getElementById('sevMultiplier').value) || 1;
-      const salaryAt65 = sCur * Math.pow(1 + sGrowth, yrsTo65);
-      const totalTenure65 = tCur + yrsTo65;
-      const severance65 = (salaryAt65 / 12) * totalTenure65 * sevMult;
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const dataUrl = event.target.result;
+        const base64Data = dataUrl.split(',')[1];
 
-      // 3. 70세 만기 채권
-      const bPrin = Number(document.getElementById('bondPrincipal').value) || 0;
-      const bRate = (Number(document.getElementById('bondRate').value) || 0) / 100;
-      const bYears = document.getElementById('bondPeriodMode').value === 'fixed20' ? 20 : yrsTo70;
-      const bond70 = bPrin * Math.pow(1 + bRate, bYears);
-      renderCoreAssetScenarios(currentAge, { pCur, pAnn, pRate, sCur, tCur, sGrowth, sevMult, bPrin, bRate });
+        uploadedFiles[target] = {
+          file: file,
+          base64: base64Data,
+          mimeType: file.type
+        };
 
-      // 4. 추가 자산과 차감 항목을 선택한 나이(매년)에 반영
-      const extraByAge = Array(71).fill(0);
-      const minusByAge = Array(71).fill(0);
-      let extraTotal = 0;
-      plusAssets.forEach(item => {
-        const selectedAge = Math.max(20, Math.min(70, Number(item.targetAge) || 60));
-        const effectiveAge = Math.max(currentAge, selectedAge);
-        const rate = (Number(item.rate) || 0) / 100;
-        const value = (Number(item.principal) || 0) * Math.pow(1 + rate, Math.max(0, effectiveAge - currentAge));
-        extraByAge[effectiveAge] += value;
-        extraTotal += value;
-      });
-      minusItems.forEach(item => {
-        const selectedAge = Math.max(20, Math.min(70, Number(item.targetAge) || 60));
-        const effectiveAge = Math.max(currentAge, selectedAge);
-        minusByAge[effectiveAge] += Number(item.amount) || 0;
-      });
-
-      const fixedPensionAge = Math.max(currentAge, 60);
-      const fixedSeveranceAge = Math.max(currentAge, 65);
-      const fixedBondAge = Math.max(currentAge, 70);
-      const extra60 = extraByAge[60] || 0, extra65 = extraByAge[65] || 0, extra70 = extraByAge[70] || 0;
-      const inflow60 = pension60 + extra60;
-      const inflow65 = severance65 + extra65;
-      const inflow70 = bond70 + extra70;
-      const extraAtOtherAges = extraTotal - extra60 - extra65 - extra70;
-
-      // 개별 카드 출력
-      document.getElementById('pensionResult').textContent = formatManwon(pension60);
-      document.getElementById('sevMetaText').textContent = `총 근속 ${totalTenure65}년 · 65세 연봉 ${formatManwon(salaryAt65)}`;
-      document.getElementById('severanceResult').textContent = formatManwon(severance65);
-      document.getElementById('bondMetaText').textContent = `${bYears}년 연복리 적용`;
-      document.getElementById('bondResult').textContent = formatManwon(bond70);
-      document.getElementById('plusFooterSum').textContent = `추가 자산 만기 평가 합계: ${formatManwon(extraTotal)}`;
-
-      // 현재 나이부터 70세까지 매년 자산 유입과 차감을 누적
-      const yearlyRows = [];
-      let runningPlus = 0, runningMinus = 0;
-      for (let age = currentAge; age <= 70; age++) {
-        let annualPlus = extraByAge[age] || 0;
-        let annualMinus = minusByAge[age] || 0;
-        if (age === fixedPensionAge) annualPlus += pension60;
-        if (age === fixedSeveranceAge) annualPlus += severance65;
-        if (age === fixedBondAge) annualPlus += bond70;
-        runningPlus += annualPlus;
-        runningMinus += annualMinus;
-        yearlyRows.push({
-          age, year: currentYear + (age - currentAge), annualPlus, cumPlus: runningPlus,
-          annualMinus, cumMinus: runningMinus, net: runningPlus - runningMinus,
-          isMilestone: age === 55 || age === 60 || age === 65 || age === 70 || annualPlus > 0 || annualMinus > 0
-        });
-      }
-
-      const rowAt = age => yearlyRows.find(row => row.age === age);
-      const at55 = rowAt(55), at60 = rowAt(60), at65 = rowAt(65), at70 = rowAt(70);
-      const cumPlus55 = at55 ? at55.cumPlus : 0;
-      const cumMinus55 = at55 ? at55.cumMinus : 0;
-      const cumPlus60 = at60 ? at60.cumPlus : 0;
-      const cumPlus65 = at65 ? at65.cumPlus : 0;
-      const cumPlus70 = at70 ? at70.cumPlus : 0;
-      const cumMinus60 = at60 ? at60.cumMinus : 0;
-      const cumMinus65 = at65 ? at65.cumMinus : 0;
-      const cumMinus70 = at70 ? at70.cumMinus : 0;
-      const net70 = at70 ? at70.net : 0;
-
-      document.getElementById('minusFooterSum').textContent = `누적 마이너스 차감 합계: -${formatManwon(cumMinus70)}`;
-      document.getElementById('heroPlusTotal').textContent = formatManwon(cumPlus70);
-      document.getElementById('heroMinusTotal').textContent = `-${formatManwon(cumMinus70)}`;
-      document.getElementById('heroNetTotal').textContent = formatManwon(net70);
-      document.getElementById('heroBreakdown').innerHTML = `
-        <span><strong>합계 구성:</strong> 60세(${formatManwon(inflow60)}) + 65세(${formatManwon(inflow65)}) + 70세(${formatManwon(inflow70)}) + 기타 나이 추가 자산(${formatManwon(extraAtOtherAges)})</span>
-        <span class="text-slate-400">※ 1년 단위 만기·반영, 거치 재투자 미포함</span>
-      `;
-
-      renderYearlyTable(yearlyRows);
-      window.__yearlyRows = yearlyRows;
-      drawArchChart(currentAge, yearlyRows, { cumPlus55, cumPlus60, cumPlus65, cumPlus70, cumMinus55, cumMinus60, cumMinus65, cumMinus70 });
-
-      window.__latestSummary = { currentAge, inflow60, inflow65, inflow70, extraAtOtherAges, cumPlus70, cumMinus70, net70 };
-      saveState();
-    }
-
-    function renderCoreAssetScenarios(currentAge, inputs) {
-      const tbody = document.getElementById('ageScenarioBody');
-      const ages = [50, 55, 60, 65, 70];
-      tbody.innerHTML = ages.map(age => {
-        if (age < currentAge) {
-          return `<tr><td class="py-2.5 px-3 text-center font-bold">${age}세</td><td colspan="4" class="py-2.5 px-3 text-center text-slate-400">현재 나이 이전</td></tr>`;
-        }
-        const years = age - currentAge;
-        const pensionYears = Math.min(years, Math.max(0, 60 - currentAge));
-        const pension = inputs.pCur * Math.pow(1 + inputs.pRate, pensionYears) + (pensionYears === 0 ? 0 : inputs.pRate === 0
-          ? inputs.pAnn * pensionYears
-          : inputs.pAnn * ((Math.pow(1 + inputs.pRate, pensionYears) - 1) / inputs.pRate));
-        const severanceYears = Math.min(years, Math.max(0, 65 - currentAge));
-        const salaryAtAge = inputs.sCur * Math.pow(1 + inputs.sGrowth, severanceYears);
-        const severance = (salaryAtAge / 12) * (inputs.tCur + severanceYears) * inputs.sevMult;
-        const bondYears = document.getElementById('bondPeriodMode').value === 'fixed20' && age === 70
-          ? 20
-          : Math.min(20, years, Math.max(0, 70 - currentAge));
-        const bond = inputs.bPrin * Math.pow(1 + inputs.bRate, bondYears);
-        const total = pension + severance + bond;
-        return `<tr class="${age === 55 || age === 60 || age === 65 || age === 70 ? 'bg-slate-50/70' : ''}">
-          <td class="py-2.5 px-3 text-center font-extrabold text-slate-800">${age}세</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-blue-800">${formatManwon(pension)}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-teal-800">${formatManwon(severance)}</td>
-          <td class="py-2.5 px-3 text-right font-semibold text-amber-800">${formatManwon(bond)}</td>
-          <td class="py-2.5 px-3 text-right font-extrabold text-slate-900">${formatManwon(total)}</td>
-        </tr>`;
-      }).join('');
-    }
-
-    function renderYearlyTable(rows) {
-      const tbody = document.getElementById('yearlyTableBody');
-      const mode = document.getElementById('assetDisplayMode').value;
-      const showMaturity = mode !== 'cumulative';
-      const showCumulative = mode !== 'maturity';
-      const header = document.getElementById('maturityPlusHeader');
-      const cumulativeHeader = document.getElementById('cumulativePlusHeader');
-      header.style.display = showMaturity ? '' : 'none';
-      cumulativeHeader.style.display = showCumulative ? '' : 'none';
-      tbody.innerHTML = rows.map(r => {
-        const badge = r.age === 60
-          ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">★연금만기</span>'
-          : r.age === 55
-          ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-violet-100 text-violet-800 font-bold">★중간점검</span>'
-          : r.age === 65
-          ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 font-bold">★퇴직금</span>'
-          : r.age === 70
-          ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">★채권만기</span>'
-          : r.annualPlus > 0 || r.annualMinus > 0
-          ? '<span class="ml-1.5 text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold">★입력 반영</span>'
-          : '';
-
-        return `
-          <tr class="${r.isMilestone ? 'bg-amber-50/90 font-bold' : 'hover:bg-slate-50'} transition">
-            <td class="py-2.5 px-3 text-center ${r.isMilestone ? 'text-slate-900' : 'text-slate-600'}">
-              ${r.age}세 <span class="text-slate-400 text-xs">(${r.year}년)</span>${badge}
-            </td>
-            <td style="display:${showMaturity ? '' : 'none'}" class="py-2.5 px-3 text-right font-semibold text-amber-700">
-              ${r.annualPlus > 0 ? '+' + formatManwon(r.annualPlus) : '-'}
-            </td>
-            <td style="display:${showCumulative ? '' : 'none'}" class="py-2.5 px-3 text-right font-bold text-amber-800">
-              ${formatManwon(r.cumPlus)}
-            </td>
-            <td class="py-2.5 px-3 text-right font-semibold text-sky-600">
-              ${r.annualMinus > 0 ? '-' + formatManwon(r.annualMinus) : '-'}
-            </td>
-            <td class="py-2.5 px-3 text-right font-bold text-sky-700">
-              ${r.cumMinus > 0 ? '-' + formatManwon(r.cumMinus) : '0원'}
-            </td>
-            <td class="py-2.5 px-3 text-right font-extrabold ${r.net >= 0 ? 'text-emerald-700' : 'text-rose-600'}">
-              ${formatManwon(r.net)}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function changeAssetDisplayMode(mode) {
-      document.getElementById('assetDisplayMode').value = mode;
-      renderYearlyTable(window.__yearlyRows || []);
-      saveState();
-    }
-
-    function drawArchChart(startAge, rows, values) {
-      const svg = document.getElementById('archChart');
-      const W = 1000, H = 700, left = 68, right = 80, midY = 194;
-      const chartW = W - left - right;
-      const ageX = age => left + ((age - startAge) / Math.max(1, 70 - startAge)) * chartW;
-      const maxValue = Math.max(values.cumPlus70, values.cumMinus70, 1);
-      const displayFloor = maxValue * 0.15;
-      const ageHeightFor = age => {
-        const span = Math.max(0, age - startAge);
-        const totalSpan = Math.max(1, 70 - startAge);
-        return span > 0 ? 18 + Math.pow(span / totalSpan, 2) * 86 : 0;
+        document.getElementById(`empty-${target}`).classList.add('hidden');
+        document.getElementById(`preview-wrap-${target}`).classList.remove('hidden');
+        document.getElementById(`preview-img-${target}`).src = dataUrl;
+        document.getElementById(`btn-analyze-${target}`).disabled = false;
+        document.getElementById(`status-${target}`).textContent = '분석 준비완료';
+        document.getElementById(`status-${target}`).className = 'text-[11px] font-bold text-blue-600';
+        document.getElementById(`parsed-info-${target}`).innerHTML =
+          `<span class="font-semibold text-slate-700">${file.name}</span> 업로드 완료. 우측 하단 <strong>[자동 분석]</strong> 버튼을 클릭하세요.`;
       };
-      const milestones = [
-        { age: 55, plus: values.cumPlus55, minus: values.cumMinus55, label: '55세', fill: '#a8decf' },
-        { age: 60, plus: values.cumPlus60, minus: values.cumMinus60, label: '60세', fill: '#67d5e4' },
-        { age: 65, plus: values.cumPlus65, minus: values.cumMinus65, label: '65세', fill: '#f5d84c' },
-        { age: 70, plus: values.cumPlus70, minus: values.cumMinus70, label: '70세', fill: '#75d5e3' }
-      ].filter(m => m.age >= startAge);
-      const positiveMilestones = milestones.filter(m => m.plus > 0);
-      const bands = positiveMilestones.map((m, idx) => {
-        const x0 = ageX(startAge), x1 = ageX(m.age), cx = (x0 + x1) / 2;
-        const hp = ageHeightFor(m.age);
-        const outerCurve = `M ${x0} ${midY} Q ${cx} ${midY - hp * 2} ${x1} ${midY}`;
-        let fillPath = `${outerCurve} L ${x0} ${midY} Z`;
-        if (idx > 0) {
-          const prev = positiveMilestones[idx - 1];
-          const prevX = ageX(prev.age), prevCx = (x0 + prevX) / 2, prevH = ageHeightFor(prev.age);
-          const innerCurveBack = `L ${prevX} ${midY} Q ${prevCx} ${midY - prevH * 2} ${x0} ${midY} Z`;
-          fillPath = `${outerCurve} ${innerCurveBack}`;
-        }
-        return `<path d="${fillPath}" fill="${m.fill}" fill-opacity="0.74" stroke="none"/>
-          <path d="${outerCurve}" fill="none" stroke="#172033" stroke-width="2.2" stroke-linecap="round"/>
-          <text x="${cx}" y="${midY - hp - 8}" text-anchor="middle" font-size="12" font-weight="800" fill="#334155">+${formatManwon(m.plus, true)}</text>`;
-      }).join('');
-      const minusArches = rows.filter(r => r.annualMinus > 0).slice().reverse().map(r => {
-        const x1 = ageX(r.age), x0 = ageX(startAge), cx = (x0 + x1) / 2;
-        const ageSpan = Math.max(0, r.age - startAge);
-        const radius = Math.min(112, Math.max(22, (ageSpan / Math.max(1, 70 - startAge)) * 112));
-        if (r.age === startAge) {
-          return `<g><title>${r.age}세 반영 차감 ${formatManwon(r.annualMinus)}</title><circle cx="${x0}" cy="${midY + 12}" r="7" fill="#42bfd3" stroke="#075985" stroke-width="2"/></g>`;
-        }
-        const path = `M ${x0} ${midY} Q ${cx} ${midY + radius * 2} ${x1} ${midY} Z`;
-        return `<g><title>${r.age}세 반영: ${formatManwon(r.annualMinus)} · 누적 차감 ${formatManwon(r.cumMinus)}</title>
-          <path d="${path}" fill="#42bfd3" fill-opacity="0.12" stroke="#087e94" stroke-opacity="0.7" stroke-width="1.5" stroke-linejoin="round"/></g>`;
-      }).join('');
-      const ticks = [];
-      for (let age = Math.ceil(startAge / 5) * 5; age <= 70; age += 5) {
-        const x = ageX(age);
-        const row = rows.find(r => r.age === age);
-        const isMilestone = age === 55 || age === 60 || age === 65 || age === 70;
-        ticks.push(`<line x1="${x}" y1="${midY - 8}" x2="${x}" y2="${midY + 9}" stroke="#111827" stroke-width="${isMilestone ? 2.6 : 1.7}"/>
-          <text x="${x}" y="${midY + 34}" text-anchor="middle" font-size="${isMilestone ? 14 : 12}" font-weight="${isMilestone ? 800 : 600}" fill="#172033">${age}</text>
-          ${row && isMilestone ? `<text x="${x}" y="${midY + 52}" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">순 ${formatManwon(row.net, true)}</text>` : ''}`);
+      reader.readAsDataURL(file);
+    }
+
+    function clearUpload(target) {
+      uploadedFiles[target] = { file: null, base64: null, mimeType: null };
+      document.getElementById(`file-${target}`).value = '';
+      document.getElementById(`empty-${target}`).classList.remove('hidden');
+      document.getElementById(`preview-wrap-${target}`).classList.add('hidden');
+      document.getElementById(`btn-analyze-${target}`).disabled = true;
+      document.getElementById(`status-${target}`).textContent = '대기 중';
+      document.getElementById(`status-${target}`).className = 'text-[11px] font-semibold text-slate-400';
+    }
+
+    // 계약서 분석 메인 진입점 (Gemini AI 또는 Tesseract OCR 분기)
+    async function analyzeContract(target) {
+      const data = uploadedFiles[target];
+      if (!data || !data.base64) {
+        showToast('먼저 계약서 이미지를 업로드해주세요.');
+        return;
       }
-      const axis = `<line x1="${left - 20}" y1="${midY}" x2="${W - right + 12}" y2="${midY}" stroke="#111827" stroke-width="3"/><path d="M ${W-right+12} ${midY} l -12 -7 v 14 Z" fill="#111827"/>`;
-      const minusLabels = milestones.map((m, i) => {
-        if (!(m.minus > 0)) return '';
-        const x = (ageX(startAge) + ageX(m.age)) / 2;
-        const y = 263 + i * 22;
-        const label = `−${formatManwon(m.minus, true)}`;
-        const width = Math.max(72, label.length * 8 + 18);
-        return `<g><rect x="${x - width/2}" y="${y - 14}" width="${width}" height="20" rx="8" fill="#fff" fill-opacity="0.92"/>
-          <text x="${x}" y="${y}" text-anchor="middle" font-size="12" font-weight="800" fill="#075985">${label}</text></g>`;
-      }).join('');
 
-      // Lower comparison bars share the exact same age coordinates as the arch timeline.
-      const barBase = 518, barMax = 92, barScale = barMax / maxValue;
-      const barGuides = [50, 55, 60, 65, 70].filter(age => age >= startAge).map(age => {
-        const x = ageX(age);
-        return `<line x1="${x}" y1="382" x2="${x}" y2="630" stroke="#cbd5e1" stroke-dasharray="4 5"/>`;
-      }).join('');
-      const barW = Math.max(8, Math.min(14, chartW / 60));
-      const bars = rows.map(row => {
-        const x = ageX(row.age), plusH = row.cumPlus > 0 ? Math.max(displayFloor, row.cumPlus) * barScale : 0, minusH = row.cumMinus > 0 ? Math.max(displayFloor, row.cumMinus) * barScale : 0;
-        const pX = x - barW - 2, nX = x + 2;
-        const showLabel = row.age === 55 || row.age === 60 || row.age === 65 || row.age === 70;
-        return `<g><title>${row.age}세 누적 자산 ${formatManwon(row.cumPlus)}, 누적 차감 ${formatManwon(row.cumMinus)}</title>
-          ${plusH ? `<rect x="${pX}" y="${barBase-plusH}" width="${barW}" height="${plusH}" rx="3" fill="#f4c542"/>` : ''}
-          ${minusH ? `<rect x="${nX}" y="${barBase}" width="${barW}" height="${minusH}" rx="3" fill="#55c5dc"/>` : ''}
-          ${showLabel ? `<text x="${x - barW/2 - 2}" y="${barBase-plusH-8}" text-anchor="middle" font-size="10" font-weight="800" fill="#92400e">${formatManwon(row.cumPlus, true)}</text>
-          <text x="${x + barW/2 + 2}" y="${barBase+minusH+14}" text-anchor="middle" font-size="10" font-weight="800" fill="#075985">−${formatManwon(row.cumMinus, true)}</text>` : ''}</g>`;
-      }).join('');
-      const barTicks = [];
-      for (let age = Math.ceil(startAge / 5) * 5; age <= 70; age += 5) {
-        const x = ageX(age);
-        barTicks.push(`<line x1="${x}" y1="${barBase-4}" x2="${x}" y2="${barBase+4}" stroke="#334155" stroke-width="1.5"/>
-          <text x="${x}" y="${barBase+135}" text-anchor="middle" font-size="12" font-weight="700" fill="#172033">${age}세</text>`);
+      const engine = document.getElementById('analysisEngine').value;
+      const btn = document.getElementById(`btn-analyze-${target}`);
+      const statusEl = document.getElementById(`status-${target}`);
+
+      btn.disabled = true;
+      btn.textContent = '⏳ 분석 중...';
+      statusEl.textContent = '인식 진행 중...';
+      statusEl.className = 'text-[11px] font-bold text-amber-600';
+
+      try {
+        let extracted = null;
+        if (engine === 'gemini') {
+          extracted = await runGeminiVisionExtraction(data.base64, data.mimeType, target);
+        } else {
+          extracted = await runTesseractOCR(data.file, target);
+        }
+
+        if (extracted) {
+          applyExtractedDataToForm(extracted, target);
+          statusEl.textContent = '✅ 인식 완료';
+          statusEl.className = 'text-[11px] font-bold text-emerald-600';
+          showToast(`✅ ${target === 'old' ? '이전 차량' : '신규 차량'} 계약서 금액이 자동 반영되었습니다!`);
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = '⚠️ 인식 실패 (수동입력 가능)';
+        statusEl.className = 'text-[11px] font-bold text-rose-600';
+        showToast('인식 중 오류가 발생했습니다. 브라우저 OCR 모드로 전환하거나 수동으로 입력해주세요.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = target === 'old' ? '✨ 이전차 계약서 자동 분석' : '✨ 신규차 계약서 자동 분석';
+        document.getElementById('ocrProgressWrap').classList.add('hidden');
       }
-      svg.innerHTML = `<text x="${left}" y="22" font-size="12" font-weight="800" fill="#b45309">자산 합 (+)</text>
-        <text x="${left}" y="40" font-size="10" font-weight="600" fill="#64748b">아치 높이는 나이 간격 기준 · 막대 최소 표시 기준 ${formatManwon(displayFloor, true)} · 금액 라벨은 실제 값</text>
-        <text x="${left}" y="${H-12}" font-size="12" font-weight="800" fill="#0369a1">차감 (−)</text>
-        ${bands}${minusArches}${axis}${ticks.join('')}${minusLabels}
-        <text x="${W-right+18}" y="${midY - 12}" font-size="11" font-weight="700" fill="#475569">연령</text>
-        <text x="${left}" y="374" font-size="14" font-weight="800" fill="#0f172a">연령별 누적 자산·차감 막대</text>
-        <rect x="${W-335}" y="359" width="12" height="12" rx="2" fill="#f4c542"/><text x="${W-318}" y="369" font-size="11" font-weight="700" fill="#92400e">누적 자산</text>
-        <rect x="${W-220}" y="359" width="12" height="12" rx="2" fill="#55c5dc"/><text x="${W-203}" y="369" font-size="11" font-weight="700" fill="#075985">누적 차감</text>
-        ${barGuides}<line x1="${left-15}" y1="${barBase}" x2="${W-right+8}" y2="${barBase}" stroke="#64748b" stroke-width="1.4"/>
-        ${bars}${barTicks.join('')}`;
     }
 
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          currentAge: document.getElementById('currentAge').value,
-          pensionCurrent: document.getElementById('pensionCurrent').value,
-          pensionAnnual: document.getElementById('pensionAnnual').value,
-          pensionRate: document.getElementById('pensionRate').value,
-          salaryCurrent: document.getElementById('salaryCurrent').value,
-          tenureCurrent: document.getElementById('tenureCurrent').value,
-          salaryGrowth: document.getElementById('salaryGrowth').value,
-          sevMultiplier: document.getElementById('sevMultiplier').value,
-          bondPrincipal: document.getElementById('bondPrincipal').value,
-          bondRate: document.getElementById('bondRate').value,
-          bondPeriodMode: document.getElementById('bondPeriodMode').value,
-          assetDisplayMode: document.getElementById('assetDisplayMode').value,
-          plusAssets,
-          minusItems
-        }));
-      } catch (e) {}
+    // 1) Gemini Vision API 기반 정밀 JSON 구조화 추출 (지수 백오프 적용)
+    async function runGeminiVisionExtraction(base64Data, mimeType, target) {
+      const userKey = document.getElementById('geminiApiKey').value.trim();
+      const apiKey = userKey || ""; // Canvas 환경에서는 빈 문자열 시 자동 주입
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `당신은 현대자동차·기아 차량 견적서 및 계약서 분석 전문가입니다.
+첨부된 이미지에서 다음 금액(원 단위 정수)과 차종명을 정확히 추출해 JSON으로 반환하세요.
+- carName: 차종명 (예: "쏘렌토 5인승 HEV 1.6 시그니처")
+- basePrice: 차량기본가격 (원 단위 숫자, 없으면 0)
+- optionPrice: 옵션가격 (원 단위 숫자, 없으면 0)
+- normalTotalPrice: 정상 출고가 합계 (차량기본가격 + 옵션가격, 원 단위 숫자)
+- totalDiscount: 총 할인 금액 (양수 원 단위 숫자, 없으면 0)
+- salePrice: 차량 판매가격 (할인 적용 후 최종 차량 판매가격, 원 단위 숫자)
+- acquisitionTax: 취득세 (등록/부대비용 내 취득세 항목, 원 단위 숫자, 없으면 0)
+- totalRegCost: 등록/부대비용 총액 (원 단위 숫자, 없으면 0)
+- initialTotalCost: 초기 구입비용 (인도금 + 등록/부대비용 총액, 원 단위 숫자, 없으면 0)`;
+
+      const payload = {
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              {
+                inlineData: {
+                  mimeType: mimeType,
+                  data: base64Data
+                }
+              }
+            ]
+          }
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              carName: { type: "STRING" },
+              basePrice: { type: "NUMBER" },
+              optionPrice: { type: "NUMBER" },
+              normalTotalPrice: { type: "NUMBER" },
+              totalDiscount: { type: "NUMBER" },
+              salePrice: { type: "NUMBER" },
+              acquisitionTax: { type: "NUMBER" },
+              totalRegCost: { type: "NUMBER" },
+              initialTotalCost: { type: "NUMBER" }
+            },
+            required: ["carName", "basePrice", "optionPrice", "normalTotalPrice", "totalDiscount", "salePrice", "acquisitionTax", "totalRegCost", "initialTotalCost"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!text) throw new Error('Empty response');
+
+          const parsed = JSON.parse(text);
+          document.getElementById('rawTextLog').textContent =
+            `[Gemini AI 추출 결과 - ${target === 'old' ? '이전차' : '신규차'}]\n` + JSON.stringify(parsed, null, 2);
+          return parsed;
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+
+      // API 키가 없거나 외부 호스팅(GitHub Pages)에서 키 미입력 시 자동으로 내장 OCR 폴백
+      showToast('🔄 AI 키가 미설정되어 브라우저 내장 한글 OCR로 자동 전환합니다...');
+      return await runTesseractOCR(uploadedFiles[target].file, target);
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const s = JSON.parse(raw);
-        document.getElementById('currentAge').value = s.currentAge ?? 50;
-        document.getElementById('pensionCurrent').value = s.pensionCurrent ?? 8000;
-        document.getElementById('pensionAnnual').value = s.pensionAnnual ?? 600;
-        document.getElementById('pensionRate').value = s.pensionRate ?? 5.0;
-        document.getElementById('salaryCurrent').value = s.salaryCurrent ?? 12000;
-        document.getElementById('tenureCurrent').value = s.tenureCurrent ?? 20;
-        document.getElementById('salaryGrowth').value = s.salaryGrowth ?? 3.0;
-        document.getElementById('sevMultiplier').value = s.sevMultiplier ?? 1.0;
-        document.getElementById('bondPrincipal').value = s.bondPrincipal ?? 19000;
-        document.getElementById('bondRate').value = s.bondRate ?? 4.95;
-        document.getElementById('bondPeriodMode').value = s.bondPeriodMode ?? 'to70';
-        document.getElementById('assetDisplayMode').value = s.assetDisplayMode ?? 'both';
-        if (Array.isArray(s.plusAssets)) plusAssets = s.plusAssets;
-        if (Array.isArray(s.minusItems)) minusItems = s.minusItems;
-      } catch (e) {}
+    // 2) 브라우저 내장 Tesseract.js 한글 OCR + 정규식 파싱 (API 키 불필요, GitHub Pages 완벽 작동)
+    async function runTesseractOCR(file, target) {
+      const progressWrap = document.getElementById('ocrProgressWrap');
+      const progressText = document.getElementById('ocrProgressText');
+      const progressPct = document.getElementById('ocrProgressPct');
+      const progressBar = document.getElementById('ocrProgressBar');
+
+      progressWrap.classList.remove('hidden');
+
+      const worker = await Tesseract.createWorker('kor+eng', 1, {
+        logger: m => {
+          if (m.status === 'recognizing text') {
+            const pct = Math.round(m.progress * 100);
+            progressText.textContent = '계약서 한글/숫자 광학 문자 인식(OCR) 진행 중...';
+            progressPct.textContent = `${pct}%`;
+            progressBar.style.width = `${pct}%`;
+          } else {
+            progressText.textContent = `OCR 엔진 준비 중 (${m.status})...`;
+          }
+        }
+      });
+
+      const { data: { text } } = await worker.recognize(file);
+      await worker.terminate();
+
+      document.getElementById('rawTextLog').textContent =
+        `[Tesseract OCR 원문 - ${target === 'old' ? '이전차' : '신규차'}]\n` + text;
+
+      return parseKoreanContractText(text);
     }
 
-    function copySummaryReport() {
-      const s = window.__latestSummary;
-      if (!s) return;
-      const lines = [
-        `[생애 만기별(60·65·70세) 은퇴 자산 요약] (현재 만 ${s.currentAge}세 기준)`,
-        `• 60세 만기 자산: ${formatManwon(s.inflow60)}`,
-        `• 65세 만기 자산: ${formatManwon(s.inflow65)}`,
-        `• 70세 만기 자산: ${formatManwon(s.inflow70)}`,
-        `• 기타 나이 추가 자산: ${formatManwon(s.extraAtOtherAges || 0)}`,
-        `• 70세 최종 자산 합 (+): ${formatManwon(s.cumPlus70)}`,
-        `• 70세 누적 마이너스 (−): -${formatManwon(s.cumMinus70)}`,
-        `• 70세 순자산 (합 − 마이너스): ${formatManwon(s.net70)}`
-      ].join('\n');
+    // 현대/기아 견적서 텍스트 정규식 파서
+    function parseKoreanContractText(rawText) {
+      const clean = rawText.replace(/,/g, '').replace(/\s+/g, ' ');
 
-      const ta = document.createElement('textarea');
-      ta.value = lines;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+      function extractNumberAfterKeyword(keywords) {
+        for (const kw of keywords) {
+          const regex = new RegExp(kw + '[^0-9\\-]*(-?[0-9]{5,9})', 'i');
+          const match = clean.match(regex);
+          if (match && match[1]) {
+            return Math.abs(parseInt(match[1], 10));
+          }
+        }
+        return 0;
+      }
+
+      const basePrice = extractNumberAfterKeyword(['차량기본가격', '기본가격', '차량가격']);
+      const optionPrice = extractNumberAfterKeyword(['옵션가격', '선택품목', '옵션합계']);
+      const totalDiscount = extractNumberAfterKeyword(['총 할인 금액', '총할인금액', '할인금액', '근속D/C율']);
+      const salePrice = extractNumberAfterKeyword(['차량 판매가격', '차량판매가격', '판매가격', '인도금']);
+      const acquisitionTax = extractNumberAfterKeyword(['취득세']);
+      const totalRegCost = extractNumberAfterKeyword(['등록/부대비용 총액', '부대비용 총액', '등록비']);
+      const initialTotalCost = extractNumberAfterKeyword(['초기 구입비용', '초기구입비용']);
+
+      let normalTotalPrice = basePrice + optionPrice;
+      if (normalTotalPrice === 0 && salePrice > 0) {
+        normalTotalPrice = salePrice + totalDiscount;
+      }
+
+      // 차종명 추정
+      let carName = '인식된 견적 차량';
+      const carMatch = rawText.match(/(쏘렌토|싼타페|카니발|그랜저|아반떼|투싼|스포티지|팰리세이드|아이오닉|EV6|EV9|K5|K8|G80|GV70|GV80)[^\n]*/);
+      if (carMatch) {
+        carName = carMatch[0].trim().slice(0, 32);
+      }
+
+      return {
+        carName,
+        basePrice,
+        optionPrice,
+        normalTotalPrice,
+        totalDiscount,
+        salePrice,
+        acquisitionTax,
+        totalRegCost,
+        initialTotalCost
+      };
+    }
+
+    // 추출된 데이터를 폼 입력 필드에 자동 반영
+    function applyExtractedDataToForm(data, target) {
+      const normalPrice = data.normalTotalPrice || (data.basePrice + data.optionPrice) || 0;
+      const salePrice = data.salePrice || Math.max(0, normalPrice - (data.totalDiscount || 0));
+
+      const infoHtml = `
+        <div class="font-bold text-slate-800 mb-1">🚗 ${data.carName || '견적서 분석 완료'}</div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+          <span>정상 출고가: <strong>${formatWon(normalPrice)}</strong></span>
+          <span>할인 판매가: <strong class="text-blue-700">${formatWon(salePrice)}</strong></span>
+          <span>총 할인금액: <strong class="text-rose-600">-${formatWon(data.totalDiscount || (normalPrice - salePrice))}</strong></span>
+          <span>등록/부대비용: <strong>${formatWon(data.totalRegCost || data.acquisitionTax || 0)}</strong></span>
+        </div>
+      `;
+      document.getElementById(`parsed-info-${target}`).innerHTML = infoHtml;
+
+      if (target === 'old') {
+        if (normalPrice > 0) document.getElementById('oldNormalWon').value = normalPrice.toLocaleString('ko-KR');
+        if (salePrice > 0) document.getElementById('oldEmpWon').value = salePrice.toLocaleString('ko-KR');
+      } else if (target === 'new') {
+        if (normalPrice > 0) document.getElementById('newNormalWon').value = normalPrice.toLocaleString('ko-KR');
+        if (salePrice > 0) document.getElementById('newDiscountedWon').value = salePrice.toLocaleString('ko-KR');
+
+        if (data.basePrice > 0 || data.optionPrice > 0) {
+          document.getElementById('newNormalBreakdown').textContent =
+            `기본 ${(data.basePrice / 10000).toLocaleString()}만 + 옵션 ${(data.optionPrice / 10000).toLocaleString()}만`;
+        }
+
+        // 견적서에 취득세나 등록부대비용이 명시되어 있으면 자동 반영
+        if (data.acquisitionTax > 0) {
+          document.getElementById('autoRegTaxToggle').checked = false;
+          document.getElementById('acqTaxWon').value = data.acquisitionTax.toLocaleString('ko-KR');
+          const misc = Math.max(0, (data.totalRegCost || 0) - data.acquisitionTax);
+          if (misc > 0) {
+            document.getElementById('miscRegWon').value = misc.toLocaleString('ko-KR');
+          }
+        } else if (data.totalRegCost > 0) {
+          document.getElementById('autoRegTaxToggle').checked = false;
+          document.getElementById('acqTaxWon').value = data.totalRegCost.toLocaleString('ko-KR');
+          document.getElementById('miscRegWon').value = '0';
+        }
+      }
+
+      calculateAll();
+    }
+
+    // 첨부해주신 기아 쏘렌토 HEV 견적서 수치 예제 바로 적용
+    function loadSorentoExample() {
+      // 이전차: 쏘렌토 HEV 견적서 기준 (정상 4,810만 / 사원할인 3,162.35만 / 시세 3,100만)
+      document.getElementById('oldNormalWon').value = '48,100,000';
+      document.getElementById('oldEmpWon').value = '31,623,507';
+      document.getElementById('oldMarketWon').value = '31,000,000';
+
+      // 신규차: 4,800만 정상 -> 3,800만 사원할인 (또는 원하는 값 수정 가능)
+      document.getElementById('newNormalWon').value = '48,000,000';
+      document.getElementById('newDiscountedWon').value = '38,000,000';
+      document.getElementById('newNormalBreakdown').textContent = '예제: 쏘렌토 HEV 4,810만 방어 후 신차 대차';
+      document.getElementById('autoRegTaxToggle').checked = true;
+      document.getElementById('carCategory').value = 'hev';
+      document.getElementById('miscRegWon').value = '70,000';
+
+      calculateAll();
+      showToast('🚙 쏘렌토 HEV 견적서(4,810만 → 3,162만) 및 신차 대차 예제가 적용되었습니다.');
+    }
+
+    // 초기값 리셋
+    function resetAll() {
+      clearUpload('old');
+      clearUpload('new');
+      document.getElementById('oldNormalWon').value = '45,000,000';
+      document.getElementById('oldEmpWon').value = '31,600,000';
+      document.getElementById('oldMarketWon').value = '31,000,000';
+      document.getElementById('newNormalWon').value = '48,000,000';
+      document.getElementById('newDiscountedWon').value = '38,000,000';
+      document.getElementById('newNormalBreakdown').textContent = '기본+옵션 합계';
+      document.getElementById('autoRegTaxToggle').checked = true;
+      document.getElementById('carCategory').value = 'normal';
+      document.getElementById('miscRegWon').value = '100,000';
+      document.getElementById('taxBracket').value = '0.264';
+      calculateAll();
+      showToast('↺ 모든 입력값이 기본값으로 초기화되었습니다.');
+    }
+
+    // 통화 입력 필드 천단위 콤마 자동 포맷
+    function handleCurrencyInput(inputEl) {
+      const raw = inputEl.value.replace(/[^0-9]/g, '');
+      if (!raw) {
+        inputEl.value = '0';
+        return;
+      }
+      inputEl.value = parseInt(raw, 10).toLocaleString('ko-KR');
+    }
+
+    function onManualRegTaxInput(inputEl) {
+      document.getElementById('autoRegTaxToggle').checked = false;
+      handleCurrencyInput(inputEl);
+      calculateAll();
+    }
+
+    function parseWon(elementId) {
+      const val = document.getElementById(elementId).value.replace(/[^0-9]/g, '');
+      return val ? parseInt(val, 10) : 0;
+    }
+
+    function formatWon(num) {
+      return Math.round(num).toLocaleString('ko-KR') + '원';
+    }
+
+    function formatMan(wonVal) {
+      return (wonVal / 10000).toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '만 원';
+    }
+
+    // 전체 3단계 실시간 정산 로직
+    function calculateAll() {
+      // [1단계] 보유 중고차(이전차) 감가 분석
+      const oldNormal = parseWon('oldNormalWon');
+      const oldEmp = parseWon('oldEmpWon');
+      const oldMarket = parseWon('oldMarketWon');
+
+      document.getElementById('oldNormalManLabel').textContent = formatMan(oldNormal);
+      document.getElementById('oldEmpManLabel').textContent = formatMan(oldEmp);
+      document.getElementById('oldMarketManLabel').textContent = formatMan(oldMarket);
+
+      const oldNormalDep = oldMarket - oldNormal;
+      const oldNormalDepRate = oldNormal > 0 ? (oldNormalDep / oldNormal) * 100 : 0;
+      const oldEmpDep = oldMarket - oldEmp;
+      const oldEmpDepRate = oldEmp > 0 ? (oldEmpDep / oldEmp) * 100 : 0;
+      const oldDefense = oldNormal - oldEmp;
+
+      document.getElementById('resOldNormalDep').textContent =
+        `${oldNormalDep >= 0 ? '+' : ''}${formatMan(oldNormalDep)} (${oldNormalDepRate.toFixed(1)}%)`;
+      document.getElementById('resOldEmpDep').textContent =
+        `${oldEmpDep >= 0 ? '+' : ''}${formatMan(oldEmpDep)} (${oldEmpDepRate.toFixed(1)}%)`;
+      document.getElementById('resOldDefense').textContent =
+        `${oldDefense >= 0 ? '+' : ''}${formatMan(oldDefense)}`;
+
+      // [2단계] 신규 차량 구매 및 임직원 할인 과세 계산
+      const newNormal = parseWon('newNormalWon');
+      const newDiscounted = parseWon('newDiscountedWon');
+
+      document.getElementById('newNormalManLabel').textContent = formatMan(newNormal);
+      document.getElementById('newDiscountedManLabel').textContent = formatMan(newDiscounted);
+
+      const discountAmt = Math.max(0, newNormal - newDiscounted);
+      const discountRate = newNormal > 0 ? (discountAmt / newNormal) * 100 : 0;
+
+      document.getElementById('newDiscountRateBadge').textContent = `${discountRate.toFixed(1)}% 할인`;
+      document.getElementById('newDiscountAmtLabel').textContent = `할인액: -${formatMan(discountAmt)}`;
+
+      // 임직원 자사할인 비과세 한도 = MAX(정상출고가 * 20%, 240만원)
+      const exemptLimit = Math.max(newNormal * 0.20, 2400000);
+      const taxableExcess = Math.max(0, discountAmt - exemptLimit);
+      const taxRate = parseFloat(document.getElementById('taxBracket').value) || 0.264;
+      const empIncomeTax = Math.round(taxableExcess * taxRate);
+
+      document.getElementById('resExemptLimit').textContent = formatMan(exemptLimit);
+      document.getElementById('resTaxableExcess').textContent = formatMan(taxableExcess);
+      document.getElementById('resEmpIncomeTax').textContent = `+ ${formatWon(empIncomeTax)}`;
+
+      // 취등록세 계산
+      const autoReg = document.getElementById('autoRegTaxToggle').checked;
+      const category = document.getElementById('carCategory').value;
+      let acqTax = 0;
+
+      if (autoReg) {
+        const taxBase = Math.round(newDiscounted / 1.1);
+        if (category === 'normal') {
+          acqTax = Math.floor((taxBase * 0.07) / 10) * 10;
+        } else if (category === 'hev') {
+          acqTax = Math.max(0, Math.floor((taxBase * 0.07) / 10) * 10 - 400000);
+        } else if (category === 'ev') {
+          acqTax = Math.max(0, Math.floor((taxBase * 0.07) / 10) * 10 - 1400000);
+        } else if (category === 'compact') {
+          acqTax = Math.max(0, Math.floor((taxBase * 0.04) / 10) * 10 - 750000);
+        }
+        document.getElementById('acqTaxWon').value = acqTax.toLocaleString('ko-KR');
+      } else {
+        acqTax = parseWon('acqTaxWon');
+      }
+
+      const miscReg = parseWon('miscRegWon');
+      const totalRegCost = acqTax + miscReg;
+
+      // [3단계] 대차 최종 필요 현금 정산
+      const newTotalCost = newDiscounted + empIncomeTax + totalRegCost;
+      const netCashNeeded = newTotalCost - oldMarket;
+
+      // 상단 요약 배너 업데이트
+      document.getElementById('bannerNetCash').textContent = formatMan(netCashNeeded);
+      document.getElementById('bannerSubText').textContent =
+        `신규차 총 구입비용 ${formatMan(newTotalCost)}(과세포함) - 이전차 매각가 ${formatMan(oldMarket)} 기준`;
+      document.getElementById('bannerNewTotal').textContent = formatMan(newTotalCost);
+      document.getElementById('bannerNewDetail').textContent =
+        `차량 ${formatMan(newDiscounted)} + 세금·부대 ${formatMan(empIncomeTax + totalRegCost)}`;
+      document.getElementById('bannerOldSell').textContent = `- ${formatMan(oldMarket)}`;
+      document.getElementById('bannerOldDefense').textContent = `사원할인 감가방어 +${formatMan(oldDefense)}`;
+      document.getElementById('bannerDiffCard').textContent = formatMan(netCashNeeded);
+      document.getElementById('bannerDiffWon').textContent = formatWon(netCashNeeded);
+
+      // 우측 정산 영수증 업데이트
+      document.getElementById('recNewNormal').textContent = formatWon(newNormal);
+      document.getElementById('recNewDiscounted').textContent = formatWon(newDiscounted);
+      document.getElementById('recEmpTax').textContent = `+ ${formatWon(empIncomeTax)}`;
+      document.getElementById('recRegTotal').textContent = `+ ${formatWon(totalRegCost)}`;
+
+      document.getElementById('recNewTotalMan').textContent = `약 ${formatMan(newTotalCost)}`;
+      document.getElementById('recNewTotalWon').textContent = formatWon(newTotalCost);
+
+      document.getElementById('recOldInfo').textContent =
+        `구매 ${(oldEmp / 10000).toLocaleString()}만 → 매각 ${(oldMarket / 10000).toLocaleString()}만`;
+      document.getElementById('recOldSellWon').textContent = `- ${formatWon(oldMarket)}`;
+
+      document.getElementById('recFormulaText').textContent =
+        `${Math.round(newTotalCost / 10000).toLocaleString()}만 - ${Math.round(oldMarket / 10000).toLocaleString()}만`;
+      document.getElementById('recFinalMan').textContent = formatMan(netCashNeeded);
+      document.getElementById('recFinalWon').textContent = formatWon(netCashNeeded);
+    }
+
+    // 정산 결과 텍스트 클립보드 복사 (모바일 사파리/네이버 밴드 호환)
+    function copySettlementSummary() {
+      const oldNormal = document.getElementById('oldNormalWon').value;
+      const oldEmp = document.getElementById('oldEmpWon').value;
+      const oldMarket = document.getElementById('oldMarketWon').value;
+      const newNormal = document.getElementById('newNormalWon').value;
+      const newDisc = document.getElementById('newDiscountedWon').value;
+      const empTax = document.getElementById('recEmpTax').textContent;
+      const regTotal = document.getElementById('recRegTotal').textContent;
+      const newTotal = document.getElementById('recNewTotalWon').textContent;
+      const finalMan = document.getElementById('recFinalMan').textContent;
+      const finalWon = document.getElementById('recFinalWon').textContent;
+
+      const text = `[현대·기아 임직원 차량 대차 및 과세 정산서]
+1. 보유 중고차(이전차)
+ - 정상 출고가: ${oldNormal}원
+ - 기존 사원할인가: ${oldEmp}원
+ - 현재 중고 매각가: ${oldMarket}원
+
+2. 신규 차량(구매 신차)
+ - 신차 정상 출고가: ${newNormal}원
+ - 사원할인 차량가: ${newDisc}원
+ - 임직원 할인 근로소득세: ${empTax}
+ - 취등록세 및 부대비용: ${regTotal}
+ - 과세포함 총 구입비용: ${newTotal}
+
+3. 최종 대차 필요 현금(추금)
+ ▶ ${finalMan} (${finalWon})`;
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
       try {
         document.execCommand('copy');
-        showToast('자산 추세 요약이 클립보드에 복사되었습니다.');
+        showToast('📋 대차 정산 내역이 복사되었습니다! 밴드나 카톡에 붙여넣기 하세요.');
       } catch (e) {
         showToast('복사에 실패했습니다.');
       }
-      document.body.removeChild(ta);
+      document.body.removeChild(textarea);
     }
 
-    function openResetModal() {
-      const modal = document.getElementById('resetModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeResetModal() {
-      const modal = document.getElementById('resetModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function confirmReset() {
-      localStorage.removeItem(STORAGE_KEY);
-      document.getElementById('currentAge').value = 50;
-      document.getElementById('pensionCurrent').value = 8000;
-      document.getElementById('pensionAnnual').value = 600;
-      document.getElementById('pensionRate').value = 5.0;
-      document.getElementById('salaryCurrent').value = 12000;
-      document.getElementById('tenureCurrent').value = 20;
-      document.getElementById('salaryGrowth').value = 3.0;
-      document.getElementById('sevMultiplier').value = 1.0;
-      document.getElementById('bondPrincipal').value = 19000;
-      document.getElementById('bondRate').value = 4.95;
-      document.getElementById('bondPeriodMode').value = 'to70';
-      document.getElementById('assetDisplayMode').value = 'both';
-      plusAssets = JSON.parse(JSON.stringify(DEFAULT_PLUS_ASSETS));
-      minusItems = JSON.parse(JSON.stringify(DEFAULT_MINUS_ITEMS));
-      renderTables();
-      calculateAll();
-      closeResetModal();
-      showToast('모든 항목이 기본값으로 복원되었습니다.');
-    }
-
+    // 페이지 로드 시 초기 계산
     window.addEventListener('DOMContentLoaded', () => {
-      loadState();
-      renderTables();
       calculateAll();
     });
   </script>
